@@ -10,6 +10,7 @@ from temporalio.api.enums.v1 import EventType
 from temporalio.client import Client, WorkflowExecutionStatus, WorkflowFailureError
 from temporalio.common import WorkflowIDReusePolicy
 from temporalio.exceptions import WorkflowAlreadyStartedError
+from temporalio.converter import DataConverter
 from temporalio.service import RPCError, RPCStatusCode
 
 from coach import MatchCoach
@@ -17,8 +18,10 @@ import football
 import model
 import storage
 
-ADDRESS = '127.0.0.1:7326'
-WEB = 'http://127.0.0.1:8326/namespaces/default/workflows/'
+from ports import TEMPORAL_PORT, UI_URL
+
+ADDRESS = f'127.0.0.1:{TEMPORAL_PORT}'
+WEB = UI_URL + '/namespaces/default/workflows/'
 QUEUE = 'offball-euro-final-v1'
 RPC = timedelta(seconds=3)
 ACTIVE = frozenset(('starting', 'playing', 'checking'))
@@ -73,6 +76,35 @@ async def terminal_reason(handle, exc):
         if desc.status in CLOSED:
             return Interrupted('workflow_closed', 'The workflow ended before the debrief.')
     return None
+
+
+async def verify_packets(history, chunks):
+    """Check every delivered minute against the recording, including retries.
+
+    Counts alone cannot distinguish an omitted packet from a repeated one.
+    Keep this I/O-side audit out of the deterministic workflow.
+    """
+    signals = []
+    covered = set()
+    for event in history.events:
+        if event.event_type != EventType.EVENT_TYPE_WORKFLOW_EXECUTION_SIGNALED:
+            continue
+        attrs = event.workflow_execution_signaled_event_attributes
+        if attrs.signal_name != "minute":
+            raise Interrupted("history_mismatch", "Unexpected signal in this replay.")
+        try:
+            packet, = await DataConverter.default.decode(attrs.input.payloads)
+        except Exception as exc:
+            raise Interrupted("history_mismatch", "A minute could not be decoded.") from exc
+        offset = packet.get("index") if isinstance(packet, dict) else None
+        if (type(offset) is not int or not 0 <= offset < len(chunks)
+                or packet.get("events") != chunks[offset]):
+            raise Interrupted("history_mismatch", "A minute differs from the recording.")
+        signals.append(event.event_id)
+        covered.add(offset)
+    if len(covered) != len(chunks):
+        raise Interrupted("history_mismatch", "One or more match minutes are missing.")
+    return signals
 
 
 class Engine:
@@ -270,14 +302,13 @@ class Engine:
         if not isinstance(result, dict) or storage.read_receipt(s['id']) != result:
             raise Interrupted('receipt_mismatch', 'The saved debrief could not be verified.')
         history = await handle.fetch_history(rpc_timeout=RPC)
-        signals = [e.event_id for e in history.events
-                   if e.event_type == EventType.EVENT_TYPE_WORKFLOW_EXECUTION_SIGNALED]
+        signals = await verify_packets(history, self.chunks)
         if (len(signals) < 15 or result.get('read') != self.lens[-1]
                 or result.get('processed') != 15 or result.get('pick') != s['pick']
                 or result.get('coach') != s['coach']):
             raise Interrupted('history_mismatch', 'The replay and match history disagree.')
         proof = dict(signals=len(signals), events=len(history.events), receipts=1,
-                     run=s['run'], signalIDs=signals)
+                     run=s['run'], signalIDs=signals, verifiedMinutes=len(self.chunks))
         s.update(proof=proof, result=result, phase='done', problem=None)
         note(s, 'Debrief verified', f"{len(signals)} signals · {result['read']} unique events · 1 debrief")
 

@@ -33,11 +33,15 @@ function disconnectPrompt(){
 let responseTopic=null,answerSource,answerLink;
 function openCoach(){
  ++askSeq; if(playing){stopFilm();board()}
- const suggestions=lessonMode?['Give me a hint','Why a low cross?','Can England stop it?']:['Why did Ruiz drop deeper?','What could Southgate do to stop this?','Was it fatigue?',done()?'Compare Ruiz and Olmo in the zone before and after half-time':'What counts?'];
+ const suggestions=lessonMode?['Give me a hint','Why a low cross?','Can England stop it?']:
+   session()?.phase==='playing'&&typeof MatchReads!=='undefined'?['What should I watch?','What does the worker do?','What if I lose signal?','What counts?']:
+   done()&&typeof receptionLinks!=='undefined'?['Why did my pick '+(session().result.fanRight?'win?':'lose?'),'Who supplied '+session().pick+'?','How can Ruiz lead but lose?','How could England respond?']:
+   typeof MatchReads!=='undefined'?['I’m new to football','What should I watch?','Why did Ruiz drop deeper?','What counts?']:
+   ['Why did Ruiz drop deeper?','What counts?','Was it fatigue?'];
  pop('ask','Ask the coach',`<div id="answer"><p>${lessonMode?'Ask about the run, the cross or how England could stop it.':'Ask about Spain’s shape, a player or how England could respond.'}</p></div>
  <div class="chips">${suggestions.map(q=>`<button data-query="${q}">${q}</button>`).join('')}</div>
  <form id="question"><input id="askText" placeholder="Ask about this match" aria-label="Question about this match" autocomplete="off" maxlength="180" required><button aria-label="Send question">${ic('right')}</button></form>
- <div class="minitext">On this Mac · Questions stay in local history.</div>`);
+ <div class="minitext">Some questions are saved locally in Temporal.</div>`);
  $('question').onsubmit=ev=>{ev.preventDefault();queryCoach($('askText').value.trim())};
 }
 function answer(topic,source,busy=false,href=''){
@@ -62,7 +66,7 @@ function answer(topic,source,busy=false,href=''){
   detail='The pass made the defender look outside. The run attacked the space inside.';
  }
  const deep=vault.get('deep');
- const route=source==='local'?'Qwen 3 · verified lesson':source==='rule'?'Match guide · rule checked':source==='lesson'?'Coach’s notes':'Offline guide';
+ const route=source==='local'?'Qwen 3 · topic matched':source==='rule'?'Match guide · rule checked':source==='lesson'?'Coach’s notes':'Offline guide';
  $('answer').innerHTML=`<div class="eyebrow">${busy?'Reading your question…':route}</div><h2>${title}</h2><p>${short}</p>${deep?'<p>'+detail+'</p>':''}
  <div class="row"><button data-act="depth" class="link">${deep?'Keep it simple':'Go deeper'}</button>
  ${done()&&['goal','olmo','result'].includes(topic)?'<button data-act="showclip" class="link">Show me '+ic('play',13)+'</button>':''}
@@ -73,15 +77,19 @@ function calculatedAnswer(result) {
  const box = $('answer');
  if (!box || showing !== 'ask') return;
  const rows = result.rows || [];
- const data = rows.map(r => '<div><span>'+r.name+'</span><b>'+
+ const safeText = value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+ const data = rows.map(r => '<div><span>'+safeText(r.name)+'</span><b>'+
    (r.from === undefined ? '' : r.from+' → ')+r.n+'</b></div>').join('');
- box.innerHTML = '<div class="eyebrow">'+(rows.length?'Match data · Receptions':'Coach')+'</div>'+
-   '<h2>'+result.title+'</h2><p>'+result.short+'</p>'+
+ box.innerHTML = '<div class="eyebrow">'+(result.kicker?safeText(result.kicker):rows.length?'Match data · Receptions':'Coach')+'</div>'+
+   '<h2>'+safeText(result.title)+'</h2><p>'+safeText(result.short)+'</p>'+
    (data?'<div class="answer-facts">'+data+'</div>':'')+
-   (result.caption?'<span class="minitext">'+result.caption+'</span>':'')+
+   (result.caption?'<span class="minitext">'+safeText(result.caption)+'</span>':'')+
    (result.detail?'<details><summary>Check the timestamps</summary><p class="numbers"></p></details>':'')+
+   (result.history?'<button class="link" data-act="proof">View Temporal history →</button>':'')+
    (result.area?'<button class="link" id="answerMap">Show pass map →</button>':'');
  if (result.detail) box.querySelector('.numbers').textContent = result.detail;
+ const dialog=$('modal');
+ if(dialog)dialog.scrollTop=0;
  if (result.area) $('answerMap').onclick = () => {
    if (vault.get('lesson')?.pending) return;
    $('modal').close();
@@ -97,7 +105,8 @@ async function queryCoach(q){
  const topic=localTopic(q);
  if(!lessonMode && state && typeof MatchReads!=='undefined'){
    const beforePoints=state.beforePoints||(typeof openingPoints==='undefined'?null:openingPoints);
-   const measured=MatchReads.answer(q,{...state,beforePoints});
+   const links=typeof receptionLinks==='undefined'?null:receptionLinks;
+   const measured=MatchReads.answer(q,{...state,beforePoints,links,selected:chosen});
    if(measured){calculatedAnswer(measured);return}
  }
  if(lessonMode&&topic!=='injury'){
@@ -121,13 +130,13 @@ function drawLesson(){
  $('boardLabel').textContent='Watch the runner';
  $('mode').innerHTML='<button data-act="back">← Debrief</button>';
  drawFrame(e);
- const subtitles=['Laporte finds Ruiz. Look beyond the ball.','Ruiz finds Olmo between the lines.','Olmo plays into the striker’s feet.','The ball goes wide. Look inside the box.','Cucurella crosses first time. The passer is now the runner.','Oyarzabal finishes. Spain lead 2–1.'];
+ const subtitles=['Laporte finds Ruiz. Look beyond the ball.','Ruiz finds Olmo between the lines.','Olmo plays into the striker’s feet.','The ball goes wide. Look inside the big rectangle by the goal.','Cucurella crosses first time. The passer is now the runner.','Oyarzabal finishes. Spain lead 2–1.'];
  $('lower').innerHTML=`<div class="row"><div class="actions"><button class="step" data-act="prev" aria-label="Previous event">${ic('prev',15)}</button><button class="step main" data-act="play" aria-label="${playing?'Pause':'Play'} replay">${ic(playing?'pause':'play',17)}</button><button class="step" data-act="next" aria-label="Next event">${ic('next',15)}</button></div>
  <div class="framebar">${shots.map((a,i)=>`<button class="${i<=index?'lit':''}" aria-label="Action ${i+1}" data-frame="${i}"></button>`).join('')}</div><span class="smallcaps">${time(e.t)}</span></div><div class="cue">${subtitles[index]}</div>`;
  const rec=vault.get('lesson');
  const pendingPick=rec?.id===key&&rec.pending&&rec.pick;
  const revealing=solved&&index<shots.length-1;
- $('coach').innerHTML=!solved?eye('Second read · 85:53')+`<h1>Who attacks the gap?</h1><p>${s.result.fanRight?'It’s 1–1. This time the ball goes left. Look at the space between the centre-backs.':'Try one change. Follow the passer for two more steps after he releases it.'} Who receives Cucurella’s next ball?</p><div class="list">${['Olmo','Oyarzabal','Ruiz'].map(n=>`<button class="pick ${n===pendingPick?'selected':''}" data-read="${n}" ${pendingPick?'disabled':''}>${shirt(no[n])}<span class="name"><strong>${n}</strong></span>${ic('right')}</button>`).join('')}</div>
+ $('coach').innerHTML=!solved?eye('Second read · 85:53')+`<h1>Who attacks the gap?</h1><p>${s.result.fanRight?'It’s 1–1. This time the ball goes left. Look at the space between the centre-backs.':'Try one change. Follow the passer for two more steps after he releases it.'} Who gets Cucurella’s next pass?</p><div class="list">${['Olmo','Oyarzabal','Ruiz'].map(n=>`<button class="pick ${n===pendingPick?'selected':''}" data-read="${n}" ${pendingPick?'disabled':''}>${shirt(no[n])}<span class="name"><strong>${n}</strong></span>${ic('right')}</button>`).join('')}</div>
  <p class="minitext">${pendingPick?'Pick saved. Waiting for confirmation.':'Choose a player to reveal the move.'}</p><button class="secondary" data-act="back">Back to the first read</button>`:
  revealing?eye('Second read · '+time(e.t))+`<h1>Follow the runner.</h1><p>You chose ${solved.pick}. Watch the gap as the ball goes wide.</p><button class="secondary" data-frame="5">Show the finish</button>`:
  eye('Second read · 85:56')+`<h1>${solved.correct?(solved.previous?'Two for two.':'You spotted it.'):'Watch the passer.'}</h1>
@@ -135,6 +144,7 @@ function drawLesson(){
  <div class="item"><div class="row"><span>Your reads</span><b>${Number(solved.previous)+Number(solved.correct)} / 2</b></div>
  <p>${solved.correct?'Next time, watch how the defender reacts as the ball goes wide.':'Look at the passer’s first two steps after he releases the ball. Does he slow down or sprint into the box?'}</p></div>
  <button class="primary" data-act="rerun">${ic('play')}Watch the winner</button>
+ <a class="secondary follow" href="/ground.html#follow-the-passer">Try it at your match →</a>
  <div class="row"><button class="link" data-act="back">First debrief</button><a href="${data.url}" rel="noopener" target="_blank" class="link">Decision history ↗</a></div>`;
  $('evidence').innerHTML='';
 }
@@ -227,9 +237,51 @@ document.addEventListener('click',e=>{
  if(act==='rerun'){stopFilm();index=0;startFilm()}
  if(act==='back')backToMatch();
 });
+// The bars reflect acknowledgements in the local driver log. Only the
+// verified history can certify completeness, even if a bar is present.
+function recoveryBars(logs){
+ const minutes=new Map();
+ for(const row of logs){
+   if(row.kind!=='Signal accepted')continue;
+   const m=/^(\d+)′ · (\d+) events( · worker offline)?$/.exec(row.detail);
+   if(!m||+m[1]<46||+m[1]>60)continue;
+   minutes.set(+m[1],{n:+m[2],down:!!m[3]});
+ }
+ if(!minutes.size)return '';
+ const peak=Math.max(1,...Array.from(minutes.values(),m=>m.n));
+ const offline=Array.from(minutes.values()).filter(m=>m.down).length;
+ let marks='';
+ for(let minute=46;minute<=60;minute++){
+   const sample=minutes.get(minute);
+   const h=sample?Math.max(10,Math.round(100*sample.n/peak)):0;
+   const label=minute+'′ · '+(sample?sample.n+' events'+(sample.down?' · worker stopped':''):'waiting');
+   marks+='<span title="'+label+'"><i class="'+(sample?.down?'away':'')+'" style="height:'+h+'%"></i></span>';
+ }
+ return '<div class="signal-chart"><div class="blockhead"><span>Match events per minute</span><b>'+minutes.size+' / 15</b></div>'+
+   '<div class="signal-bars" role="img" aria-label="'+minutes.size+(minutes.size===1?' minute':' minutes')+' acknowledged, including '+offline+' with the worker stopped.">'+marks+'</div>'+
+   '<div class="blockhead"><span>45′</span>'+(offline?'<span class="away-key">Worker stopped · '+offline+' min</span>':'')+'<span>60′</span></div></div>';
+}
+function showRecovery(s){
+ const safe=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+ const logs=Array.isArray(s?.logs)?s.logs:[],p=s?.proof;
+ const server='http://127.0.0.1:'+(location.port==='8797'?'8336':'8326');
+ const link=typeof state?.url==='string'&&state.url.startsWith(server+'/namespaces/default/workflows/')?encodeURI(state.url):server;
+ const jump=`<a class="primary" target="_blank" rel="noopener" href="${link}">Open Temporal UI ${ic('external')}</a>`;
+ const host=`<div class="row"><b>${state?.pid?'Worker '+safe(state.pid):'Worker offline'}</b><span class="smallcaps">Local · SQLite · v3.4</span></div>`;
+ if(!s)return `<div class="item">${host}<p>Lock in a player to start. With the crash test on, we’ll stop the coach at 48′ and send one minute twice. Look here to check that your choice survives.</p></div>${jump}`;
+ const verified=p&&p.verifiedMinutes===15;
+ const title=verified?'All 15 minutes verified':p?'Debrief saved':s.phase==='interrupted'?'Replay interrupted':s.phase==='checking'?'Checking the recording':'Match in progress';
+ const sub=p?`${safe(p.signals)} signals · ${safe(s.result.duplicates)} duplicate${s.result.duplicates===1?'':'s'} ignored<br>${safe(s.result.read)} unique events · 1 saved debrief`:
+   'Temporal keeps accepted minutes even if the coach stops. We check every delivery against the recording before showing the result.';
+ const handover=s.after?`<p>Worker <b>${safe(s.before)}</b> stopped. Temporal accepted <b>${safe(s.down)} match minutes</b> before worker <b>${safe(s.after)}</b> started.${verified?' The same run finished.':''}</p>`:'';
+ const run=s.run?`<span class="code">Run &nbsp;${safe(s.run)}</span>`:'';
+ const log=logs.length?`<details class="history"><summary>Match log · ${logs.length} ${logs.length===1?'entry':'entries'}</summary><div class="log">${[...logs].reverse().map(x=>`<div><span>${safe(x.kind)}</span><small>${safe(x.detail)}</small></div>`).join('')}</div></details>`:'';
+ return `<div class="item recovery"><div class="row"><b>${title}</b><span class="smallcaps">Local · v3.4</span></div>
+   ${recoveryBars(logs)}<p>${sub}</p>${run}</div>${handover}${jump}${p?proofCode(s):''}${log}`;
+}
 function proofCode(s){
  if(typeof evidenceCode==='undefined')return '';
- const steps=['Buffer each minute once','Ignore repeated event IDs','Count the central receptions','Save one debrief per workflow'];
- const ids=s.proof.signalIDs.join(' · ');
- return '<details><summary>How this run worked · View code</summary><p>Temporal recorded '+s.proof.events+' history events. The numbers below are the signal event IDs from this run.</p><p class="code">'+ids+'</p>'+evidenceCode.map((e,i)=>'<p><b>'+(i+1)+'. '+steps[i]+'</b></p><div class="minitext">'+e.path+' · line '+e.line+' · SHA256 '+e.sha+'</div><pre>'+e.snippet+'</pre>').join('')+'</details>';
+ const steps=['Buffer each minute once','Ignore repeated event IDs','Count the central receptions','Save one debrief per workflow','Check the recording against every signal'];
+ const ids=(s.proof.signalIDs||[]).filter(Number.isSafeInteger).join(' · ');
+ return '<details><summary>How this run worked · View code</summary><p>Temporal recorded '+s.proof.events+' history events. We compare the contents of every minute with the recording and check for gaps before trusting the result. The numbers below are the signal event IDs from this run.</p><p class="code">'+ids+'</p>'+evidenceCode.slice(0,s.proof.verifiedMinutes?5:4).map((e,i)=>'<p><b>'+(i+1)+'. '+steps[i]+'</b></p><div class="minitext">'+e.path+' · line '+e.line+' · SHA256 '+e.sha+'</div><pre>'+e.snippet+'</pre>').join('')+'</details>';
 }

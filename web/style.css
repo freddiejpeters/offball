@@ -279,3 +279,107 @@ button.showMap:hover{text-decoration:underline}
 #content details p{margin-top:9px}
 #content .log{max-height:155px}
 @media(max-width:620px){.mapLegend{gap:13px}.mapLegend+span{display:block}button.showMap{min-height:33px}.mapPick{gap:10px}.bar:has([data-area]) h2 i{display:none}.seg [data-area]{padding-inline:9px}}
+
+/* Keep the three possible choices together, even on short phones. */
+.mobile-count{display:none}
+.challenge .choices .row{letter-spacing:.055em}
+.challenge .pick.selected strong{color:var(--accent)}
+.challenge .choices .pick{transition:border-color .15s,background .15s}
+.challenge .choices .pick:focus-visible,.seg button:focus-visible,.routes a:focus-visible,
+.link:focus-visible,.primary:focus-visible,.quiet:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.challenge .choices .list{margin:0}
+.challenge #answer h2{line-height:1.2}
+.challenge #answer p{line-height:1.45}
+.challenge #answer p+p{margin-top:8px}
+.challenge #answer details summary{padding-block:10px}
+.challenge #coach [data-act="start"]{scroll-margin-bottom:15px}
+@media(max-width:900px){
+ .challenge .choices .list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ .challenge .choices .pick{display:flex;flex-direction:column;justify-content:center;gap:4px;min-height:88px;padding:8px 3px;text-align:center;min-width:0}
+ .challenge .choices .pick .name{display:block;flex:0}
+ .challenge .choices .prev{font:500 12px/1.25 Inter,sans-serif;white-space:nowrap}
+ .challenge .choices .mobile-count{display:inline}
+ .challenge .choices .name small,.challenge .choices .ring,.challenge .forename{display:none}
+ .challenge .choices .jersey{height:24px;width:26px}
+ .challenge .choices .name strong{font-size:15px}
+ .challenge .choices .pick.selected{box-shadow:inset 0 0 0 1px var(--accent)}
+ .challenge .choices .pick.selected .prev{color:var(--accent)}
+ .challenge .choices .row{font-size:11px}
+ .challenge .choices{margin:0}
+ .challenge .side:has(.choices){padding:13px 14px;gap:9px}
+ .challenge .side:has(.choices) p{font-size:14px;line-height:1.35}
+ .challenge .side:has(.choices) h1{font-size:24px}
+ .challenge .side:has(.choices)>.eyebrow{display:none}
+ .challenge .field:has([data-view]) .lower{padding:5px 10px}
+ .challenge .field:has([data-view]) .cue span{font-size:12px}
+ .challenge .cue button,.challenge .showMap{min-height:40px;min-width:40px}
+ .challenge .field:has([data-view]) .seg button{min-height:40px;padding-inline:8px}
+ .challenge .field:has([data-view]) .bar h2 i{display:none}
+ .challenge .field:has([data-view]) .bar h2{font-size:13px}
+ .challenge .navigation .ask{min-height:40px}
+ .challenge .score{gap:7px}
+ .challenge .match{min-height:48px}
+ .challenge .side:has(.choices) .primary{min-height:46px}
+}
+@media(max-width:620px) and (max-height:760px){
+ .challenge .field:has([data-view]) .lower:not(:has(.cue .ticker)){padding:4px 9px}
+ .challenge .field:has([data-view]) .cue{min-height:31px}
+ .challenge .field:has([data-view]) .cue button{display:none}
+ .challenge .field:has([data-view]) .bar{padding:3px 10px}
+ .challenge .side:has(.choices){gap:7px;padding:12px}
+ .challenge .choices .pick{min-height:80px;padding:5px 2px}
+ .challenge .side:has(.choices) h1{font-size:22px}
+}
+@media(max-width:374px){
+ .challenge .choices .row{font-size:10px}
+ .challenge .field:has([data-view]) .bar h2{font-size:12px}
+ .challenge .field:has([data-view]) .bar .seg button{padding-inline:6px;font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){.challenge .choices .pick{transition:none}}
+.challenge .navigation .tools button{white-space:nowrap}
+@media(min-width:1151px) and (max-width:1299px){
+ .challenge .navigation{gap:15px}
+ .challenge .navigation .routes{gap:17px;font-size:13px}
+ .challenge .navigation .tools{gap:7px}
+ .challenge .navigation .wordmark{font-size:23px;gap:5px}
+ .challenge .navigation #status{min-width:147px;justify-content:center}
+}
+
+/* The guide stays within reach when the narrow header drops its help icon. */
+.challenge .quick-guide{display:none}
+.zone-guide{display:grid;gap:15px}
+.zone-guide .example-board{border:1px solid #ffffff24;border-radius:14px;overflow:hidden}
+.zone-guide svg{display:block;width:100%;height:auto}
+.zone-guide b{color:var(--fg)}
+.challenge .res .count{flex:none;white-space:nowrap;font:600 19px var(--mono)}
+.challenge .res .then{font:500 15px var(--mono);color:#bac4c9}
+.challenge .side .follow{text-align:center}
+.challenge .intro-question{gap:6px}
+@media(max-width:620px){
+ .challenge:has(.choices) #guide{display:none}
+ .challenge .quick-guide{display:flex;flex:none;align-items:center;font-size:12px}
+ .challenge .intro-question h1{font-size:clamp(19px,6vw,24px)}
+ .challenge .res .count{font-size:17px}
+ .challenge .res .then{font-size:14px}
+ .challenge .res .name .row{gap:3px;flex-wrap:wrap}
+ .challenge .block .row.smallcaps{letter-spacing:.035em;font-size:10px}
+}
+.recovery{min-width:0;gap:12px}
+.recovery .code{font-size:11px;line-height:1.5}
+.recovery .row b{font-size:16px}
+.recovery .row .smallcaps{white-space:nowrap;font-size:10px}
+.signal-chart{display:grid;gap:7px;padding-block:5px;border-block:1px solid #ffffff12}
+.signal-chart .blockhead{font:500 11px/1.6 var(--mono);color:#bbc8ca;display:flex;align-items:center}
+.signal-chart .blockhead b{color:var(--mint)}
+.signal-bars{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));height:70px;gap:4px}
+.signal-bars span{display:flex;align-items:end;border-radius:4px;background:#222d32}
+.signal-bars i{display:block;border-radius:4px;width:100%;background:var(--mint)}
+.signal-bars .away{background:repeating-linear-gradient(135deg,#ffbd65 0 4px,#d38937 4px 6px)}
+.signal-chart .away-key{color:#ffc37d}
+.history .log{margin-top:12px}
+@media(max-width:420px){
+ .signal-bars{height:52px;gap:3px}
+ .signal-chart .blockhead{font-size:10px}
+ .recovery .row b{font-size:14px}
+ .recovery .code{font-size:10px}
+}

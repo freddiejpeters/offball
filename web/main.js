@@ -7,7 +7,7 @@ const sec=n=>String(n).padStart(2,'0');
 const time=n=>sec(Math.floor(n/60))+':'+sec(n%60);
 const outcome=e=>({Goal:'Goal',Blocked:'Blocked','Off T':'Off target',Wayward:'Off target',Post:'Woodwork',Saved:'Saved'}[e.outcome]||'Shot');
 const shirt=n=>`<svg class="jersey" viewBox="0 0 40 38" aria-hidden="true"><path d="M13 3 4 7 1 16l7 3 2-3v19h20V16l2 3 7-3-3-9-9-4q-7 8-14 0Z" fill="#de3043" stroke="#f76067" stroke-width="1.2"/><path d="m3 16 5 2m24 0 5-2M13 3q7 9 14 0" stroke="#ffbe69" stroke-width="2" fill="none"/><text x="20" y="26" font-size="14" text-anchor="middle" font-weight="800" fill="#fff">${n}</text></svg>`;
-const display={Olmo:'Olmo can stay high. If England chase the two deeper midfielders, look for him behind them.',Ruiz:'Ruiz has been Spain’s main outlet. Can he keep getting forward from his deeper role?',Morata:'Morata can drop towards midfield for a pass. Watch whether a centre-back follows him.'};
+const display={Olmo:'Olmo stays near England’s goal. If the white shirts chase Ruiz, who stays with Olmo?',Ruiz:'Ruiz moves closer to his own goal. Can he still get forward into the stripes?',Morata:'Morata can move back to get the ball. Will a defender follow and leave a gap?'};
 let state,chosen='',chaos=true,after=true,mode='',index=0,playing=false,interval,showing='',speech=false,latest='',waiting=false,failed=0,lastKey='',version=0;
 const sessionKey='offball.v1';
 const replayID=id=>typeof id==='string'&&/^offball-[0-9a-f]{32}$/.test(id);
@@ -62,14 +62,24 @@ function narration(){return [...$('coach').querySelectorAll('h1,p')].slice(0,2).
 $('audio').hidden=!window.speechSynthesis;
 $('audio').onclick=()=>{speech=!speech;$('audio').innerHTML=ic(speech?'pause':'audio');if(speech)voice(narration(),true);else speechSynthesis.cancel()};
 const eye=t=>`<div class="eyebrow">${ic('coach',20)}${t}</div>`;
+function showChoice(name,fromBoard){
+ chosen=name;choices();board();
+ const button=document.querySelector('[data-pick="'+name+'"]');
+ button?.focus({preventScroll:true});
+ const action=document.querySelector('[data-act="start"]');
+ if(action?.getBoundingClientRect && window.innerWidth<=900 &&
+    (fromBoard || action.getBoundingClientRect().bottom>window.innerHeight-12)){
+   action.scrollIntoView({block:'nearest',behavior:reduced?'instant':'smooth'});
+ }
+}
 function choices(){
- const list=['Ruiz','Olmo','Morata'].map(n=>`<button class="pick ${n===chosen?'selected':''}" data-pick="${n}" aria-pressed="${n===chosen}">${shirt(person[n][1])}<span class="name"><strong>${person[n][0]}</strong><small>${person[n][2]}</small></span><span class="prev">${state.base[n]}</span><span class="ring"></span></button>`).join('');
+ const list=['Ruiz','Olmo','Morata'].map(n=>`<button class="pick ${n===chosen?'selected':''}" data-pick="${n}" aria-label="${person[n][0]}, ${person[n][2]}, ${state.base[n]} passes received in the zone before half-time" aria-pressed="${n===chosen}">${shirt(person[n][1])}<span class="name"><strong><span class="forename">${person[n][0].split(" ")[0]} </span>${n}</strong><small>${person[n][2]}</small></span><span class="prev">${state.base[n]}<span class="mobile-count"> passes</span></span><span class="ring"></span></button>`).join('');
  const rest=typeof resumeSaved==='function'?savedChoices():[];
  const recover=rest.length?'<button class="link" data-act="recover">Resume saved replay'+(rest.length>1?'s':'')+'</button>':'';
- $('coach').innerHTML=eye('Coach’s call')+`<h1>Who finds space?</h1>
- <p>Rodri’s off. Ruiz drops deeper. Who will receive the most passes in the <b>shaded zone</b> over the next 15 minutes?</p>
- <div class="choices"><div class="row smallcaps"><span>Your pick</span><span>In zone · 30′–45′</span></div><div class="list">${list}</div></div>
- <button class="primary" data-act="start" ${waiting||!chosen?'disabled':''}>${!chosen?'Pick a player':waiting?'Locking your call…':'Lock in '+chosen+' '+ic('right',20)}</button>${recover}`;
+ $('coach').innerHTML=eye('Half-time challenge · 15 sec replay')+`<div class="row intro-question"><h1>Who finds space?</h1><button aria-label="How to play" class="link quick-guide" data-act="guide">How to play</button></div>
+ <p>Rodri goes off. Ruiz moves back. Which of these three gets the most passes in the <b>striped area</b> over the next 15 minutes?</p>
+ <div class="choices"><div class="row smallcaps"><span>Pick one</span><span>Zone passes · 30′–45′</span></div><div class="list">${list}</div></div>
+ <button class="primary" data-act="start" ${waiting||!chosen?'disabled':''}>${!chosen?'Choose a player above':waiting?'Locking your call…':'Lock in '+chosen+' '+ic('right',20)}</button>${recover}`;
 }
 function film(){
  if(lessonMode)return lessonData.frames;
@@ -95,7 +105,7 @@ function board(){
  if(lessonMode){drawLesson();return}
  const s=session(),locked=!!s, clips=film(), e=clips[index];
  const running=locked&&!done(), screen=running?(state.highlight||state.clips.at(-1)):e;
- const label=running?'Match replay':e?'Event replay':window.innerWidth<=620?'Illustration':'Tactical board';
+ const label=running?'Match replay':e?'Event replay':window.innerWidth<=620?'Replay · 15s':'Tactical board';
  $('boardLabel').textContent=label;
  $('mode').innerHTML=running?`<span class="smallcaps" style="padding:6px 9px">45′ → 60′</span>`:done()?
  [['move','Olmo'],['goal','Goal'],['passes','Passes']].map(([k,n])=>`<button data-film="${k}" class="${mode===k?'sel':''}">${n}</button>`).join(''):
@@ -104,7 +114,7 @@ function board(){
  let text='';
  if(!locked){
    text=`<div class="row"><div class="legend"><span><b class="swatch" style="--sw:#f0404c"></b>Spain</span><span><b class="swatch"></b>England</span><span><b class="zone"></b>Target zone</span></div><span class="smallcaps">Illustration</span></div>
-   <div class="cue"><button data-act="flip" aria-label="Compare formations">${ic('switch')}</button><span>${after?(display[chosen]||'Watch the space Ruiz leaves. Tap a named player to follow his role.'):'Rodri sits behind Ruiz and Olmo. England can match all three midfielders one for one.'}</span></div>`;
+   <div class="cue"><button data-act="flip" aria-label="Compare formations">${ic('switch')}</button><span>${after?(display[chosen]||'Spain play in red and attack to the right. Pick a shirt.'):'Rodri sits behind Ruiz and Olmo. Choose Second half to see who moves.'}</span></div>`;
  }else if(running){
    text=`<div class="ticker">45′ <div class="track"><b style="width:${100*s.sent/15}%"></b></div>60′</div>
    <div class="row"><div class="cue"><span>${screen?time(screen.t)+' &nbsp; '+screen.who+(screen.to?' → '+screen.to:' · '+outcome(screen)):'Waiting for the first key action'}</span></div><span class="smallcaps">${state.read} events</span></div>`;
@@ -118,23 +128,23 @@ function board(){
 }
 function underway(s){
  const down=!state.pid&&s.killed;
- const headline=s.problem?'Reconnecting…':down?'Coach offline.':s.after?'Back in play.':s.phase==='checking'?'Checking the call…':'Watch the gap.';
- const reason=down?'The worker has stopped. The match feed is still sending events to Temporal.':s.after?'A new worker has picked up the same call. It will count each event just once.':'If England press Ruiz and Zubimendi, Olmo can find room behind them. Follow him when Spain play out.';
+ const headline=s.problem?'Reconnecting…':down?'Your pick is safe.':s.after?'Catching up.':s.phase==='checking'?'Checking the call…':'Watch the gap.';
+ const reason=down?'Crash test in progress. We stopped the coach worker. Temporal is still saving the match.':s.after?'A new worker is running. Temporal can replay the missed minutes so your pick still counts.':'If England follow Ruiz back, Olmo could have room to receive the ball behind them.';
  $('coach').innerHTML=eye('Call locked · 45:00')+`<h1>${headline}</h1><p>${reason}</p>
  <div class="block"><div class="row"><b>Your pick</b><b>Coach’s pick</b></div><div class="row item"><div class="row">${shirt(person[s.pick][1])}<b>${s.pick}</b><span class="smallcaps" style="margin:auto">/</span><b>Olmo</b>${shirt(10)}</div></div>
  <div class="item"><div class="blockhead"><span class="${down?'amber':''}">${down?'Worker stopped':state.pid?'Worker '+state.pid:'Starting worker'}</span><span class="smallcaps">${s.sent}/15 MIN</span></div>
  <div class="track"><b style="width:${s.sent*100/15}%"></b></div>
- <p>${down?s.down+' match minute'+(s.down===1?'':'s')+' accepted while offline.':s.phase==='checking'?'Comparing the debrief with Temporal history.':s.chaos&&!s.killed?'The worker will stop at 48′. The feed keeps going.':'Checking completed passes into the zone.'}</p></div></div>
+ <p>${down?s.down+' match minute'+(s.down===1?'':'s')+' accepted while offline.':s.phase==='checking'?'Comparing the debrief with Temporal history.':s.chaos&&!s.killed?'Crash test at 48′. Your pick is already saved.':'Checking completed passes into the zone.'}</p></div></div>
  <button data-act="proof" class="secondary">${ic('eye')}View workflow</button>`;
 }
 function result(s){
  const r=s.result,win=r.winner;
  let title=r.fanRight?'You read it.':win==='Olmo'?'Olmo found it.':win?win+' led.':'A split decision.';
- const hint={Ruiz:'Ruiz went from six receptions to one after dropping deeper.',Morata:'Morata got three, but Olmo found the space behind him.',Olmo:'Olmo doubled his count from two to four.'};
- let summary=win==='Olmo'?hint[s.pick]+' <b>Watch Olmo pass and move.</b> He gets it back in the box and shoots wide.':'See how the movement changed the next pass.';
+ const hint={Ruiz:'Ruiz still received 16 passes, but only one in the zone. He had six there before the break.',Morata:'Morata got three, but Olmo found the space behind him.',Olmo:'Olmo doubled his count from two to four.'};
+ let summary=win==='Olmo'?hint[s.pick]+' <b>Watch Olmo after he passes.</b> Does he stop or keep running?':'See how the movement changed the next pass.';
  const compare=r.receptions?.length?'<button class="showMap" data-act="map">Pass map '+ic('right',14)+'</button>':'<span>45′–60′</span>';
- const rows=Object.keys(r.counts).sort((a,b)=>r.counts[b]-r.counts[a]).map(n=>`<div class="res ${n===win?'top':''}">${shirt(person[n][1])}<div class="name"><div class="row"><strong>${n}</strong><small>${[n===s.pick?'You':'',n===s.coach?'Coach':''].filter(Boolean).join(' + ')}</small></div><div class="track"><b style="width:${100*r.counts[n]/Math.max(1,...Object.values(r.counts))}%"></b></div></div><span class="count">${r.counts[n]}</span></div>`).join('');
- $('coach').innerHTML=eye('The debrief · 60:00')+`<h1>${title}</h1><p>${summary}</p><div class="block"><div class="row smallcaps"><span>Zone receptions</span>${compare}</div>${rows}</div>
+ const rows=Object.keys(r.counts).sort((a,b)=>r.counts[b]-r.counts[a]).map(n=>`<div class="res ${n===win?'top':''}">${shirt(person[n][1])}<div class="name"><div class="row"><strong>${n}</strong><small>${[n===s.pick?'You':'',n===s.coach?'Coach':''].filter(Boolean).join(' + ')}</small></div><div class="track"><b style="width:${100*r.counts[n]/Math.max(1,...Object.values(r.counts))}%"></b></div></div><span class="count" aria-label="${state.base[n]} before, ${r.counts[n]} after"><span class="then">${state.base[n]} → </span>${r.counts[n]}</span></div>`).join('');
+ $('coach').innerHTML=eye('The debrief · 60:00')+`<h1>${title}</h1><p>${summary}</p><div class="block"><div class="row smallcaps"><span>Zone passes · Before → After</span>${compare}</div>${rows}</div>
  <button class="primary" data-act="watch">${ic('play',16)}Watch the move</button>
  ${state.build==='2'?'<button class="secondary follow" data-act="lesson">Test yourself at 85′ →</button>':''}
  <div class="row"><button class="link" data-act="proof">${ic('shield',16)}View proof</button><button class="quiet" data-act="reset">${ic('again',16)}Play again</button></div>`;
@@ -167,31 +177,54 @@ function draw(){
  $('clock').textContent=time((45+(s?.sent||0))*60);
  if(!s)choices();else if(interrupted())interruptedView(s);else if(!done())underway(s);else if(lessonMode){drawLesson();return}else{mode='move';index=0;result(s)}
  board();
- $('evidence').innerHTML=!s||interrupted()?'':`<div class="ledger ${!state.pid?'down':''}">${ic(done()?'shield':'bolt',24)}<div><strong>${done()?(s.down?'Recovered on the same workflow':'Workflow verified'):!state.pid?'Worker offline · match still running':'Temporal event history'}</strong><p>${done()?`${s.down?s.down+' match minutes offline · ':''}${s.proof.signals} signals · ${s.result.duplicates} duplicate${s.result.duplicates===1?'':'s'} ignored · 1 debrief`:s.logs.at(-1).detail}</p></div></div>`;
+ $('evidence').innerHTML=!s||interrupted()?'':`<div class="ledger ${!state.pid?'down':''}">${ic(done()?'shield':'bolt',24)}<div><strong>${done()?(s.down?'Same workflow · Worker '+s.before+' → '+s.after:'Workflow verified'):!state.pid?s.killed?'Crash test · match still running':'Worker offline · match still running':'Temporal event history'}</strong><p>${done()?`${s.down?s.down+' match minutes offline · ':''}${s.proof.signals} signals · ${s.result.duplicates} duplicate${s.result.duplicates===1?'':'s'} ignored · 1 debrief`:s.logs.at(-1).detail}</p></div></div>`;
  if(showing==='proof')modal('proof',false);
 }
 function modal(type,open=true){
  showing=type;
  const s=session();
  const tabs={
- guide:['How to play',`<p><b>1. Spot the change.</b> Switch between the first and second half. Spain have lost Rodri. Where will England leave space?</p><p><b>2. Make your call.</b> Pick the player you expect to receive the most completed passes in the shaded area from 45:00 up to 60:00. The numbers beside their names are the previous 15 minutes, excluding stoppage time.</p><p><b>3. Watch it unfold.</b> We replay the real events in about 15 seconds. The coach’s pick is fixed before the feed starts. Review the move, the goal or every counted pass afterwards.</p><button class="primary" data-act="close">Got it</button>`],
+ guide:['How to play',`<div class="zone-guide">
+ <p>Spain are in red, playing towards the right. At half-time, one of their players comes off and Ruiz moves closer to his own goal.</p>
+ <div class="example-board">
+ <svg viewBox="0 0 420 202" role="img" aria-label="Two example passes. Only the lower one ends inside the striped area and counts.">
+ <defs>
+ <pattern id="sample-stripes" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><rect width="3" height="9" fill="#d1ff61" opacity=".14"/></pattern>
+ </defs>
+ <rect width="420" height="202" fill="#164731"/>
+ <g fill="none" stroke="#f2fff981" stroke-width="1.4"><path d="M-1 9h409v184H-1M134 9v184M408 40h-83v122h83M408 71h-26v60h26"/><circle cx="134" cy="101" r="35"/></g>
+ <rect x="134" y="55" width="274" height="92" fill="#c4fb5920"/>
+ <rect x="134" y="55" width="274" height="92" stroke="#c4fb59" stroke-dasharray="5 4" fill="url(#sample-stripes)"/>
+ <g stroke="white" stroke-width="2.4" fill="#f03143">
+ <path d="M57 133L206 32M55 160L245 111" fill="none"/>
+ <circle cx="57" cy="133" r="9"/><circle cx="55" cy="160" r="9"/>
+ <circle cx="206" cy="32" r="9"/><circle cx="245" cy="111" r="9"/></g>
+ <g fill="white"><path d="M194 40l-8 1 5 7Z"/><path d="M232 114l-8 -2 2 8Z"/></g>
+ <circle cx="245" cy="111" r="15" fill="none" stroke="#c4fb59" stroke-width="2"/>
+ <g font-size="17" font-weight="650"><rect x="224" y="17" width="88" height="29" rx="6" fill="#0b1d18"/><text x="268" y="38" text-anchor="middle" fill="white">Outside</text><rect x="268" y="96" width="82" height="29" rx="6" fill="#c4fb59"/><text x="309" y="117" text-anchor="middle" fill="#0b1d18">Counts</text></g></svg></div>
+ <p><b>Only the end of the pass counts.</b> A player scores one point each time a team-mate passes to them inside the stripes.</p>
+ <p>Pick who’ll get the most in the next 15 minutes. The numbers show the previous 15. Lock in to watch the replay in about 15 seconds.</p></div>
+ <button class="primary" data-act="close">Got it</button>`],
  source:['About this replay',`<p><b>Spain v England · EURO 2024 final</b><br>14 July 2024, Berlin. A historical replay using <a href="https://github.com/hudl/open-data" target="_blank" rel="noopener">StatsBomb Open Data</a> match 3943043. The clock advances in one-minute batches.</p><p>Opening formations are tactical illustrations based on <a href="https://www.uefa.com/uefaeuro/history/news/028f-1b61d5b4684d-b749da0e172a-1000--spain-2-1-england-uefa-euro-2024-final-analysis/" target="_blank" rel="noopener">UEFA’s technical review</a>. Olmo is a pre-written coaching hypothesis for this replay. The app calculates the result as the events arrive.</p>
  <p>Each reception is a completed Spain pass to one of the three candidates ending in England’s half, inside the middle 50% of pitch width. A reception here can still happen under pressure.</p>
  <p>Arrows join recorded start and end coordinates. Dots are players visible in a StatsBomb 360 snapshot. The dashed boundary marks camera coverage. Without a snapshot only the event is shown. The animated ball illustrates the pass direction.</p>`],
  testinfo:['The worker crash test',`<p>When enabled, OFFBALL stops its own coach worker after three match minutes. The feed and local Temporal service keep running. The feed also sends one minute twice.</p><p>A new worker starts after six more minutes. The result is released only once the stored debrief and Temporal workflow agree. Open the Temporal button to inspect the history.</p><p>Only this demo’s worker is stopped. Turn the switch off for an uninterrupted replay.</p><button class="primary" data-act="close">Understood</button>`]
  };
  if(type==='proof'){
- const l=s?.logs||[], r=s?.result;
  const settings=!s&&!pending?` <div class="toggle"><button data-act="testinfo" class="link">${ic('bolt',16)}Worker crash test ${ic('info',14)}</button>
  <button aria-label="Worker crash test" role="switch" data-act="chaos" aria-checked="${chaos}"><span class="switch"></span></button></div>
 `:'';
- tabs.proof=['Temporal history',`${settings}<div class="item"><div class="row"><b>${state?.pid?'Worker '+state.pid:'Worker offline'}</b><span class="smallcaps">LOCAL · SQLite</span></div><p>${s?.proof?`${s.proof.signals} signals · ${r.duplicates} duplicate${r.duplicates===1?'':'s'} ignored<br>${r.read} unique events · 1 saved debrief`:s?'Accepted signals stay in Temporal while the coach is offline.':'Lock in a player to create a new workflow. The local service keeps its history on this Mac.'}</p>${s?.run?`<span class="code">Run &nbsp;${s.run}</span>`:''}</div>
- ${s?.after?`<p>Worker <b>${s.before}</b> stopped. Temporal accepted <b>${s.down} match minutes</b> before worker <b>${s.after}</b> resumed the call.</p>`:''}
- ${s?.proof?proofCode(s):''}
- ${l.length?`<div class="log">${[...l].reverse().map(x=>`<div><span>${x.kind}</span><small>${x.detail}</small></div>`).join('')}</div>`:''}
- <a class="primary" target="_blank" rel="noopener" href="${state?.url||'http://127.0.0.1:8326'}">Open Temporal UI ${ic('external')}</a>`];
+ tabs.proof=['Temporal history',settings+showRecovery(s)];
+
  }
+ const live=type==='proof'&&!open;
+ const wasExpanded=live?$('content').querySelector('details.history[open]'):null;
+ const previousScroll=wasExpanded?.querySelector('.log')?.scrollTop||0;
  $('title').textContent=tabs[type][0];$('content').innerHTML=tabs[type][1];
+ if(wasExpanded){
+   const next=$('content').querySelector('details.history');
+   if(next){next.open=true;next.querySelector('.log').scrollTop=previousScroll}
+ }
  if(open&&!$('modal').open)$('modal').showModal();
  if(open)$('modal').scrollTop=0;
 }
@@ -432,18 +465,21 @@ function boot(){
 }
 document.addEventListener('click',evt=>{
  const player=evt.target.closest('[data-player]')?.dataset.player;
- if(player&&person[player]&&!session()&&!pending&&!key){chosen=player;choices();board();return}
+ if(player&&person[player]&&!session()&&!pending&&!key){showChoice(player,true);return}
  const b=evt.target.closest('button');if(!b||b.disabled)return;
  const {pick,act,view,film:clip,frame}=b.dataset;
- if(pick&&!session()&&!waiting&&!pending&&!key){chosen=pick;choices();board();document.querySelector('[data-pick="'+pick+'"]').focus({preventScroll:true});return}
- if(view||act==='flip'){after=view?view==='after':!after;board();return}
+ if(pick&&!session()&&!waiting&&!pending&&!key){showChoice(pick,false);return}
+ if(view||act==='flip'){
+   after=view?view==='after':!after;board();
+   document.querySelector('[data-view="'+(after?'after':'before')+'"]')?.focus({preventScroll:true});return
+ }
  if(clip){stopFilm();index=0;mode=clip;board();return}
  if(frame!==undefined&&Number.isInteger(+frame)&&+frame>=0&&+frame<film().length){stopFilm();index=+frame;board();return}
  switch(act){
  case 'recover':pop('recover','Saved replays',savedChoices().map(x=>'<button class="secondary" data-act="restore" data-id="'+x.id+'">'+x.pick+' · '+x.detail+'</button>').join('')||'<p>These picks were already confirmed.</p>');break;
  case 'restore':resumeSaved(b.dataset.id);break;
  case 'close':$('modal').close();break;
- case 'source':case 'proof':case 'testinfo':modal(act);break;
+ case 'guide':case 'source':case 'proof':case 'testinfo':modal(act);break;
  case 'chaos':if(!waiting){chaos=!chaos;b.setAttribute('aria-checked',chaos)}break;
  case 'start':begin();break;
  case 'map':receptionMap();$('pitch').scrollIntoView({block:'nearest',behavior:reduced?'instant':'smooth'});break;

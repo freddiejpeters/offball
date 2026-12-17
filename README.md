@@ -1,6 +1,6 @@
 # OFFBALL
 
-**Watch the player who just made the pass.** Can you spot their next run before the pass?
+**When everyone watches the ball, follow the player who just passed it.** Can you spot their next run?
 
 At half-time in the EURO 2024 final, Rodri goes off. Spain need a midfielder to drop deeper. Who will start receiving the ball in the space further forward? Pick a player, then check your read against the next 15 minutes of recorded play. Try the same idea again just before the winning goal.
 
@@ -41,18 +41,20 @@ bash run.sh
 
 Setup only needs the network once. The launcher uses a private local directory for both databases and binds to loopback. It starts an actual Temporal development server and runs a recovery check before opening the match service. Wait for PASS, then open [the match](http://127.0.0.1:8787). [Temporal UI](http://127.0.0.1:8326) shows the underlying workflow.
 
+For a second local copy on a Mac, double-click [Start-OFFBALL.command](Start-OFFBALL.command) in Finder after setup. It opens [the challenge](http://127.0.0.1:8797/) after checking recovery, with Temporal on 7336 and [its UI](http://127.0.0.1:8336/) on 8336. Run only one launcher per project folder. Use separate folders if both demos must run together. To audit this copy use `OFFBALL_PREVIEW=1 .venv/bin/python tools/audit.py`.
+
 Leave Terminal running. Ctrl-C stops the local stack. Relaunch with the same command. If another application occupies 7326, 8326 or 8787, the launcher stops without touching that application.
 
 ## A two-minute demonstration
 
 | Time | What to show |
 | --- | --- |
-| 0–20s | “Everybody saw Rodri go off. Who saw the space it opened?” Compare **First half** with **Second half**. Ask the judge who gets more passes in the shaded zone. |
+| 0–20s | “Spain play in red. When Ruiz moves back, who gets the most passes in the stripes?” Compare **First half** with **Second half**. Show **How to play** for an illustrated example if useful. |
 | 20–40s | Tap the connection icon and **Pause connection**. Let the judge lock in a player. Reload, then **Reconnect & send**. The worker crash test is on by default. The switch is in **Temporal** before the first pick. |
 | 40–55s | At 48′ the driver kills the dedicated coach worker. Temporal accepts six further match minutes and one duplicate. At 54′ the driver launches a replacement. The same workflow finishes. |
 | 55–75s | Choose **Pass map**. Ruiz received 16 passes but just one in the zone. Switch to **Target zone**. Olmo received four of his five there. Return to the debrief. |
 | 75–95s | **Watch the move**. Follow Olmo after he releases the ball. Then **Test yourself at 85′**. Who reaches the cross? Let the judge pick and see Oyarzabal score. |
-| 95–115s | **First debrief → View proof**. Show the changed process IDs, the preserved run ID and the actual signal IDs. Expand **View code** or **Open Temporal UI**. |
+| 95–115s | **First debrief → View proof**. Show the six striped bars while the worker was down, the replacement process ID and the run ID. Expand **View code** or **Open Temporal UI**. |
 | 115–120s | “We paused this tab, stopped the worker and sent the same minute twice. The fan still got one answer they could check, pass by pass.” |
 
 For questions after the demo try **Ask coach** and “What could Southgate do to stop this?” **Go deeper** changes the level of detail. **Play again** resets the onscreen choice while retaining the prior run in local history.
@@ -76,7 +78,7 @@ flowchart TD
 - A Python SDK workflow owns the fan pick, the coach’s pick, the next expected match minute, seen event IDs, the counts and the outcome. The browser can disappear and rejoin by workflow ID.
 - Each accepted signal is durable on the local Temporal service. The application restarts its own worker. Temporal replays history on that worker. The interrupted execution keeps its run ID.
 - The workflow buffers out-of-order packets. A 25-second durable wait detects a stalled feed. Missing data never becomes a negative prediction. A receipt is only released once all 15 batches have been processed.
-- The activity is retriable. A primary key on workflow ID protects the SQLite debrief from repeat delivery. The driver compares the result with the committed receipt and fetches Temporal history before claiming verification.
+- The app can retry the activity. A primary key on workflow ID protects the SQLite debrief from repeat delivery. The driver compares the result with the committed receipt and checks every signal against the actual recorded minute. It requires full coverage of all 15 minutes, even when a retry produces a duplicate.
 - The local supervisor restarts the application or Temporal service if the process exits. Both stores must remain on disk. This is a single-machine competition build, with one active replay, no production authentication and no protection against host or disk loss. Do not expose its ports publicly.
 
 ## Matchday failure modes
@@ -121,7 +123,7 @@ node --test tests/*.test.cjs tests/test_client.js
 .venv/bin/python tools/audit.py
 ```
 
-The suite includes 1,000 seeded delivery simulations with reordered and repeated minutes. Tests also cover event boundaries, missing and reordered minutes, idempotency, the HTTP handlers, the real fixture and a synthetic history through Temporal’s SDK Replayer. A separate live test runs during normal startup. It requires a newly started process ID, six match minutes accepted while the worker is down, 16 signals, 674 unique events, one duplicate minute and one recorded debrief. A successful test saves local evidence in `.state/check.json`. Check `.state/app.log` and `.state/temporal.log` on failure.
+The tests include 972 possible Matchday calls across three fixtures, both teams, every valid minute and both choices. They also include 1,000 seeded delivery simulations with reordered and repeated minutes. Tests also cover event boundaries, missing and reordered minutes, idempotency, the HTTP handlers, the real fixture and a synthetic history through Temporal’s SDK Replayer. A separate live test runs during normal startup. It requires a newly started process ID, six match minutes accepted while the worker is down, 16 signals, 674 unique events, one duplicate minute and one recorded debrief. A successful test saves local evidence in `.state/check.json`. Check `.state/app.log` and `.state/temporal.log` on failure.
 
 The optional `.venv/bin/python tools/film.py` export is an offline rehearsal of the football only. It has no Temporal connection. Use the normal server for judging.
 

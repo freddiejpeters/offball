@@ -18,11 +18,19 @@ Start with a fresh challenge on the prepared laptop. Open **Temporal** to check 
 
 The optional connection switch affects this tab’s API requests. The crash test stops the separate worker process. These are different failures. Host loss, browser eviction and production failover are outside this demonstration.
 
+## Repeat the lesson at another match
+
+**How to play** shows one pass ending inside the stripes and one outside. After the first read, ask **How can Ruiz lead but lose?** or **Who supplied Ruiz?** The app checks a local list of passers against the confirmed reception times, players and coordinates before naming them. In the second lesson, follow the player who passed wide. Use **Try it at your match** after the finish. It opens the same observation in the device-only companion. No live data provider is involved.
+
 ## Why Temporal matters
 
 The driver can stop knowing whether a request was accepted, and a worker can die before its next task. [MatchCoach](coach.py) receives numbered minute signals. The driver persists acknowledgements, so a retry may repeat a minute. The workflow holds future minutes until a gap fills, ignores duplicate minutes, then deduplicates event IDs before scoring. A timer marks a stall. Finishing with a silent gap would produce an untrustworthy score.
 
 [Temporal history](https://docs.temporal.io/encyclopedia/event-history) lets a replacement worker rebuild workflow state. External effects still need their own protection. [The local receipt store](storage.py) uses a unique workflow key, and [the driver](engine.py) compares the result with the persisted row and the history. Delivery can repeat. The observable result should remain one debrief.
+
+The chart shows the driver’s acknowledgements, one bar per match minute. Height is the number of events. Stripes mark minutes acknowledged while the driver had stopped the worker. The word **verified** requires an independent check of each signal payload against the local recording and a match with the saved result. The chart alone cannot prove that a worker processed an event.
+
+The local worker uses a one-second sticky queue timeout. A task assigned to a dead worker returns to the shared task queue so a replacement can process it before this compressed match ends. A task timeout is distinct from a failed workflow. Check the identities on the workflow task start events in Temporal to see which worker actually ran each task.
 
 - [ReadTheRun](coach.py) waits for a human to choose who will attack the cross, then unlocks the final two actions.
 - [MatchWatch](match_watch.py) uses a durable timer, then a retriable read of recorded shots. [The HTTP boundary](watch_api.py) binds the request ID to fixture, side, minute and prediction.

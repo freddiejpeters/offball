@@ -173,3 +173,24 @@ body.day .match .score{grid-area:auto}
  .wordmark{font-size:17px}
  .tools #audio{min-width:28px}
 }
+
+.day #report:not(:has(.reportStat)){grid-template-rows:auto auto;align-content:center}
+.day .momentRow:has(#bookmark[hidden]){min-height:20px}
+.day #minute{touch-action:pan-y}
+@media(max-width:900px){
+ .day .transport .shift,.day .transport button,.day #options .link,
+ .day #report .tag,.day #fixtures,.day .step,.day #bookmark,.day #exitShot{min-height:42px}
+ .day .momentRow .step,.day #bookmark{min-width:40px}
+ .day #perspective button{min-height:40px}
+ .day #caption{line-height:1.25}
+ .day .momentRow{gap:4px}
+ .day .bar h2{font-size:14px}
+}
+@media(max-width:410px){
+ .day #perspective button{font-size:11px;padding-inline:6px}
+ .day .bar .smallMark{display:none}
+ .day #caption{font-size:12px}
+ .day #filmTitle{font-size:12px;line-height:1.2}
+ .day .bar h2{gap:5px}
+ .day .bar{gap:5px}
+}

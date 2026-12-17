@@ -14,7 +14,8 @@ import model
 import storage
 import watch_api
 
-PORT = 8787
+from ports import APP_PORT as PORT
+
 HOST = f'127.0.0.1:{PORT}'
 WEB = storage.ROOT / 'web'
 PATTERN = re.compile('offball-[0-9a-f]{32}')

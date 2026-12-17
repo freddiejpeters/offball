@@ -3,19 +3,20 @@ import asyncio
 import sys
 from pathlib import Path
 
-from temporalio.api.enums.v1 import EventType
 from temporalio.client import Client
 from temporalio.worker import Replayer
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from coach import CoachQuestion, MatchCoach, ReadTheRun
-from engine import ADDRESS, RPC
+from engine import ADDRESS, RPC, verify_packets
+import football
 import storage
 
 
 async def check(client, sessions):
     replayer = Replayer(workflows=[MatchCoach, ReadTheRun, CoachQuestion])
+    _, chunks, _ = football.load()
     completed = 0
     for session in sessions:
         if session["phase"] != "done":
@@ -24,10 +25,7 @@ async def check(client, sessions):
         handle = client.get_workflow_handle(key, run_id=session["run"])
         history = await handle.fetch_history(rpc_timeout=RPC)
         await replayer.replay_workflow(history)
-        signal_ids = [
-            e.event_id for e in history.events
-            if e.event_type == EventType.EVENT_TYPE_WORKFLOW_EXECUTION_SIGNALED
-        ]
+        signal_ids = await verify_packets(history, chunks)
         if signal_ids != session["proof"]["signalIDs"]:
             raise ValueError(f"Signal history mismatch for {key}")
         result = await asyncio.wait_for(handle.result(), 5)

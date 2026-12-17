@@ -2,6 +2,7 @@
 import asyncio
 import os
 import sys
+from datetime import timedelta
 
 from temporalio import activity
 from temporalio.client import Client
@@ -25,6 +26,9 @@ async def main():
     client = await Client.connect(sys.argv[1], identity=f"coach-{os.getpid()}")
     async with Worker(
         client, task_queue=sys.argv[2],
+        # This single local worker is deliberately stopped for part of a
+        # 15-second replay. Release tasks from its private queue promptly.
+        sticky_queue_schedule_to_start_timeout=timedelta(seconds=1),
         workflows=[MatchCoach, CoachQuestion, ReadTheRun, MatchWatch],
         activities=[record_debrief, route_question, check_shots],
     ):

@@ -1,6 +1,6 @@
 // Only cache the display and recorded match files. API traffic always goes to
 // the service. A new release takes over only once its whole pack is available.
-const VERSION = 'offball-ui-3.3.1';
+const VERSION = 'offball-ui-3.4.5';
 const FILES = [
   '/ground.html','/ground.css','/ground.js',
   '/practice.css','/practice.js','/practice.html','/analysis.js','/drills.js','/opening.js',

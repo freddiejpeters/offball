@@ -21,3 +21,41 @@
 #list small{font:500 12px var(--mono);color:var(--accent)}
 .ground footer{font-size:12px}
 @media(max-width:900px){.ground .wrap{max-width:655px}.ground .side{gap:12px}.groundHead{min-height:49px}.ground .lower{gap:9px;min-height:0;padding:11px 13px}.ground #clue{font-size:14px}.ground .footright{display:none}.ground #groundCoach .pick{min-height:47px}.ground .eyebrow{font-size:10px}.ground .legend{gap:12px;font-size:11px}.ground .field .bar{padding-block:10px}.ground #groundCoach h1{font-size:25px}.ground .field .smallcaps{font-size:10px}}
+
+/* Keep the legend and cue together on small screens. */
+.ground .legend{display:flex;flex-wrap:wrap;row-gap:6px}
+.ground .chip,.ground #topics,#groundCoach .link{min-height:44px}
+#groundCoach .primary{margin:0;text-align:center}
+#groundCoach .patternCount{font-size:14px;line-height:1.4}
+#groundCoach .patternCount b{color:var(--accent)}
+#groundCoach .row .link{line-height:1.35}
+#groundCoach .row .link:first-child{color:#c4cdd1}
+#groundCoach:focus{outline:none}
+.ground #closeNotes{min-width:44px;min-height:44px}
+@media(max-width:620px){
+ .ground .navigation{padding-bottom:0}
+ .ground .navigation:not(:has(.routes)){padding-bottom:6px}
+ .groundHead{min-height:45px}
+ .ground .lower{padding:9px 12px;gap:7px}
+ .ground #clue{line-height:1.36;min-height:0}
+ .ground #groundCoach{gap:9px;padding:14px}
+ .ground #groundCoach .pick{font-size:14px;min-height:46px}
+ .ground #groundCoach h1{font-size:23px}
+ .ground .legend{font-size:11px;gap:11px}
+ .ground .legend span{gap:5px}
+ .ground #groundCoach .primary{font-size:14px}
+}
+@media(max-width:365px){
+ .ground .legend{gap:8px;font-size:10px}
+ .ground .eyebrow{letter-spacing:.04em}
+ .ground #topics{font-size:12px}
+ .ground #groundCoach .row .link{font-size:12px}
+}
+@media(max-width:620px) and (max-height:780px){
+ .ground .lower{gap:5px;padding:7px 10px}
+ .ground .field .bar{padding-block:7px}
+ .ground #groundCoach{gap:7px;padding:12px}
+ .ground #groundCoach .pick{min-height:44px;padding:7px 10px}
+ .ground #groundCoach h1{font-size:22px}
+ .ground #groundCoach .primary{min-height:44px;padding:9px 12px}
+}

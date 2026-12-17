@@ -1,6 +1,6 @@
 """Keep only our own local demo processes alive. Stop everything with Ctrl-C."""
 import fcntl, os, subprocess, signal, socket, sys, time, threading, shutil
-from pathlib import Path
+from ports import APP_PORT, APP_URL, TEMPORAL_PORT, UI_PORT, UI_URL
 from storage import STATE,ROOT
 
 os.chdir(ROOT)
@@ -26,17 +26,18 @@ def end(p):
 def main():
     lock=(STATE/'launch.lock').open('a')
     try: fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
-    except BlockingIOError: sys.exit('OFFBALL is already running. Open http://127.0.0.1:8787')
+    except BlockingIOError: sys.exit(f'OFFBALL is already running. Open {APP_URL}')
     if not shutil.which('temporal'): sys.exit('Install the Temporal CLI first.')
-    for port in (7326,8326,8787):
+    for port in (TEMPORAL_PORT, UI_PORT, APP_PORT):
         if occupied(port): sys.exit(f'Port {port} is already in use. No existing processes were touched.')
     server=app=None
     tlog=(STATE/'temporal.log').open('a')
     alog=(STATE/'app.log').open('a')
     check='--skip-check' not in sys.argv
     server_cmd=['temporal','server','start-dev','--ip','127.0.0.1','--ui-ip','127.0.0.1',
-                '--port','7326','--ui-port','8326','--db-filename',str(STATE/'temporal.db'),'--ui-disable-news-fetch']
+                '--port',str(TEMPORAL_PORT),'--ui-port',str(UI_PORT),'--db-filename',str(STATE/'temporal.db'),'--ui-disable-news-fetch']
     failures=0
+    open_once='--open' in sys.argv
     try:
         while not stop.is_set():
             if not server or server.poll() is not None:
@@ -45,7 +46,7 @@ def main():
                 for _ in range(80):
                     if server.poll() is not None: sys.exit('Server exited. Check .state/temporal.log')
                     if stop.wait(.25): return
-                    if occupied(7326) and occupied(8326): break
+                    if occupied(TEMPORAL_PORT) and occupied(UI_PORT): break
                 else: sys.exit('Temporal startup timed out. Check .state/temporal.log')
                 if stop.wait(.6): return
             if not app or app.poll() is not None:
@@ -59,9 +60,12 @@ def main():
                 for _ in range(220):
                     if stop.wait(.25): return
                     if app.poll() is not None or server.poll() is not None: break
-                    if occupied(8787):
+                    if occupied(APP_PORT):
                         if check: print('PASS · worker replaced · 6 offline minutes · 16 signals · 1 debrief')
-                        print('OFFBALL   http://127.0.0.1:8787   |   Temporal   http://127.0.0.1:8326')
+                        print(f'OFFBALL   {APP_URL}   |   Temporal   {UI_URL}')
+                        if open_once and sys.platform == 'darwin':
+                            open_once = False
+                            subprocess.run(['/usr/bin/open', APP_URL], check=False)
                         print('Keep Terminal open. Press Ctrl-C to stop.')
                         check=False
                         failures=0

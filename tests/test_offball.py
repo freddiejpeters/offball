@@ -93,7 +93,7 @@ class ClientTests(unittest.IsolatedAsyncioTestCase):
         self.site=app.make_app(self.engine)
         self.req=make_mocked_request
 
-    async def call(self,method,url,body=None,host='127.0.0.1:8787',origin='http://127.0.0.1:8787'):
+    async def call(self,method,url,body=None,host=app.HOST,origin='http://'+app.HOST):
         headers={'Host':host,'Origin':origin,'X-Offball':'1'}
         req=self.req(method,url,headers=headers,app=self.site)
         req.json=AsyncMock(return_value=body)

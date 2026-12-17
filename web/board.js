@@ -62,15 +62,16 @@ function drawShape(after,chosen){
  pitch.innerHTML=art;
  pitch.setAttribute('aria-label',`Illustration of Spain attacking right. ${after?'Ruiz sits deeper alongside Zubimendi.':'Rodri at the base of midfield.'} ${chosen||'No player'} highlighted. The shaded area is the middle half of the pitch width in England’s half.`);
 }
-function drawFrame(e,number=no[e.who]||'',teamName='Spain'){
+function kitMarker(teamName,x,y,n,ours,hot,r){
  const colour={Spain:'#ee354a',England:'#f7f7f7',Netherlands:'#ffa83e',France:'#4084ff'}[teamName]||'#ee354a';
  const dark=teamName==='England'||teamName==='Netherlands';
- function player(x,y,n,ours,hot,r){
-   const piece=marker(x,y,n,ours,hot,r);
-   if(teamName==='Spain')return piece;
-   if(!ours)return piece.replace('#fafbf8','#eb4f62').replace('#192720','white');
-   return piece.replace('#f03143',colour).replace('#ff9297','#f8ffef').replace('fill="white"','fill="'+(dark?'#192720':'white')+'"');
- }
+ const piece=marker(x,y,n,ours,hot,r);
+ if(teamName==='Spain')return piece;
+ if(!ours)return piece.replace('#fafbf8','#eb4f62').replace('#192720','white');
+ return piece.replace('#f03143',colour).replace('#ff9297','#f8ffef').replace('fill="white"','fill="'+(dark?'#192720':'white')+'"');
+}
+function drawFrame(e,number=no[e.who]||'',teamName='Spain'){
+ const player=(...args)=>kitMarker(teamName,...args);
  const a=xy(e.pos), b=xy(e.end);
  let art=turf(false);
  if(e.area){

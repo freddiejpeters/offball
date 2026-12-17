@@ -23,5 +23,11 @@ const evidenceCode=[
     "line": 28,
     "snippet": "db.execute(&quot;INSERT OR IGNORE INTO debriefs VALUES (?,?)&quot;,(key,json.dumps(result,sort_keys=True)))",
     "sha": "9587c2f2e7"
+  },
+  {
+    "path": "engine.py",
+    "line": 99,
+    "snippet": "    offset = packet.get(&quot;index&quot;) if isinstance(packet, dict) else None\n    if (type(offset) is not int or not 0 &lt;= offset &lt; len(chunks)\n            or packet.get(&quot;events&quot;) != chunks[offset]):\n        raise Interrupted(&quot;history_mismatch&quot;, &quot;A minute differs from the recording.&quot;)\n    signals.append(event.event_id)\n    covered.add(offset)\nif len(covered) != len(chunks):\n    raise Interrupted(&quot;history_mismatch&quot;, &quot;One or more match minutes are missing.&quot;)\nreturn signals",
+    "sha": "94cbb34020"
   }
 ];

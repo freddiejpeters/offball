@@ -29,6 +29,14 @@ def compile_game(match_id, stage, city, date):
         return None
     rows = json.loads(event_file.read_text())
     pack = build_pack(rows)
+    # Use the event provider's announced positions, never interpolated tracking.
+    pack["lineups"] = [
+        {"formation": str(e["tactics"]["formation"]),
+         "team": e["team"]["name"],
+         "slots": [[p["position"]["id"], p["jersey_number"]]
+                   for p in e["tactics"]["lineup"]]}
+        for e in rows if e["type"]["name"] == "Starting XI"
+    ]
     numbers = {}
     for row in rows[:2]:
         for slot in row["tactics"]["lineup"]:
@@ -100,11 +108,20 @@ def generate():
     # Deliver verified first-half coordinates for questions asked without Wi-Fi.
     import football
     import model
-    before, _, _ = football.load()
+    before, minutes, _ = football.load()
+    # Who supplied each reception? The second set is gated by the completed
+    # receipt in the UI and checked against its ordered reception coordinates.
+    links = [
+        [[e["t"], e["who"], e["to"], *e["end"]] for e in window
+         if e["kind"] == "Pass" and e["team"] == "Spain" and e["completed"]
+         and e["to"] in model.CANDIDATES]
+        for window in (before, sum(minutes, []))
+    ]
     opening = model.apply({**model.fresh(), "receptions":[]}, before, set())
     path = ROOT / "web" / "opening.js"
     temp = path.with_suffix(".tmp")
-    temp.write_text("const openingPoints = " + json.dumps(opening["receptions"]) + ";\n")
+    temp.write_text("const openingPoints = " + json.dumps(opening["receptions"]) + ";\n"
+                    + "const receptionLinks = " + json.dumps(links).replace("<", r"\u003c") + ";\n")
     temp.replace(path)
     print(f"Offline matchday library · {len(games)} matches · {sum(g['count'] for g in games):,} events")
 

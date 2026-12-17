@@ -119,26 +119,54 @@ class FailureBoundaries(IsolatedAsyncioTestCase):
         self.assertIsNone(s['proof'])
         self.handle.fetch_history.assert_not_awaited()
 
-    def receipt(self, count=15):
+    async def receipt(self, count=15):
         report = {'processed': 15, 'read': 674, 'pick': 'Olmo', 'coach': 'Olmo'}
         storage.record(KEY, report)
         self.handle.result.return_value = report
         self.handle.fetch_history.return_value = SimpleNamespace(events=[
-            SimpleNamespace(event_type=EventType.EVENT_TYPE_WORKFLOW_EXECUTION_SIGNALED, event_id=i+3)
+            SimpleNamespace(
+                event_type=EventType.EVENT_TYPE_WORKFLOW_EXECUTION_SIGNALED, event_id=i+3,
+                workflow_execution_signaled_event_attributes=SimpleNamespace(
+                    signal_name='minute',
+                    input=SimpleNamespace(payloads=await engine.DataConverter.default.encode(
+                        [dict(index=i, events=self.driver.chunks[i])]))))
             for i in range(count)
         ])
         return report
 
+    async def test_equal_signal_count_cannot_hide_a_missing_minute(self):
+        await self.receipt()
+        history = self.handle.fetch_history.return_value
+        history.events[5] = history.events[6]
+        with self.assertRaisesRegex(engine.Interrupted, 'missing'):
+            await engine.verify_packets(history, self.driver.chunks)
+
+    async def test_altered_packet_refuses_a_verdict(self):
+        await self.receipt()
+        history = self.handle.fetch_history.return_value
+        packet = history.events[1].workflow_execution_signaled_event_attributes
+        packet.input.payloads = await engine.DataConverter.default.encode(
+            [dict(index=1, events=self.driver.chunks[1][1:])])
+        with self.assertRaisesRegex(engine.Interrupted, 'differs'):
+            await engine.verify_packets(history, self.driver.chunks)
+
+    async def test_delayed_and_duplicate_packets_are_verified(self):
+        await self.receipt()
+        history = self.handle.fetch_history.return_value
+        history.events.reverse()
+        history.events.append(history.events[4])
+        self.assertEqual(len(await engine.verify_packets(history, self.driver.chunks)), 16)
+
     async def test_incomplete_history_never_claims_success(self):
         s = self.saved()
-        self.receipt(count=14)
+        await self.receipt(count=14)
         await asyncio.wait_for(self.driver.drive(s), 1)
         self.assertEqual(s['failureCode'], 'history_mismatch')
         self.assertIsNone(s['proof'])
 
     async def test_final_signal_accepted_before_response_lost(self):
         s = self.saved(sent=14)
-        self.receipt()
+        await self.receipt()
         self.handle.signal.side_effect = TimeoutError()
         self.handle.describe.return_value.status = Status.COMPLETED
         with patch('engine.asyncio.sleep', new_callable=AsyncMock):
@@ -149,7 +177,7 @@ class FailureBoundaries(IsolatedAsyncioTestCase):
 
     async def test_transient_timeout_retries_same_run(self):
         s = self.saved()
-        self.handle.result.side_effect = [TimeoutError(), self.receipt()]
+        self.handle.result.side_effect = [TimeoutError(), await self.receipt()]
         with patch('engine.asyncio.sleep', new_callable=AsyncMock):
             await asyncio.wait_for(self.driver.drive(s), 1)
         self.assertEqual(s['phase'], 'done')

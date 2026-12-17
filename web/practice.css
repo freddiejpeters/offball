@@ -94,3 +94,36 @@
   .tools #status{font-size:0}
   .tools #status:after{font-size:10px}
 }
+/* Keep the visible pitch key and the decision together on small screens. */
+.practice .field .legend{display:flex;flex-wrap:wrap;row-gap:5px}
+.practice .field .no-snapshot .legend{display:none}
+.practice .training-field text{user-select:none;letter-spacing:-.025em}
+.practice #surface{scroll-margin-block:54px 8px}
+.practice .side h2{text-wrap:balance}
+.practice .side .eyebrow{line-height:1.45}
+.practice .side .primary{margin-top:0}
+.practice .side .secondary:focus-visible{border-color:var(--accent)}
+.practice .side .list{margin:0}
+@media(max-width:900px){
+ .practice .side .secondary{justify-content:center;text-align:center;text-wrap:balance}
+ .practice .side .list{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .practice .side .primary{min-height:48px}
+ .practice .training-top h1{margin-top:4px}
+}
+@media(max-width:620px){
+ .practice .field .legend{font-size:12px;justify-content:space-between}
+ .practice .field .cue{min-height:0;line-height:1.35}
+ .practice .field .lower{gap:7px}
+ .practice .layout{gap:9px}
+ .practice .side .eyebrow{letter-spacing:.08em}
+ .practice .side p{font-size:14px;line-height:1.4}
+ .practice .side .drill-tip{padding:10px 12px}
+ .practice .training-top{margin:10px 2px}
+ .practice .training-top h1{font-size:20px}
+ .practice .side .secondary{padding:10px 7px;min-height:50px}
+}
+@media(max-width:374px){
+ .practice .side h2{font-size:21px}
+ .practice .training-top h1{font-size:18px}
+ .practice .side{padding:12px;gap:8px}
+}

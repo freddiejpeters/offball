@@ -5,6 +5,7 @@ const $ = id => document.getElementById(id);
 const sec = n => String(n).padStart(2,'0');
 const time = t => sec(Math.floor(t/60))+':'+sec(t%60);
 const outcome = e => ({'Off T':'Off target','Saved':'Saved','Wayward':'Off target','Blocked':'Blocked','Goal':'Goal','Post':'Woodwork'}[e.outcome] || 'Shot');
+const shirtColour=()=>({Spain:'red',England:'white',Netherlands:'orange',France:'blue'})[perspective()];
 const flagOf = {Spain:'esp', England:'eng', Netherlands:'ned', France:'fra'};
 const flag = team => '<span class="flag '+flagOf[team]+'"></span>';
 const icon = (d,fill='none') => '<svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="'+fill+'"><path d="'+d+'"/></svg>';
@@ -87,10 +88,15 @@ function render(){
  const goals=game.goals.filter(g=>g.t>=from*60&&g.t<minute*60);
  const headline=r.headline.replace(/\.$/,'');
  const note=goals.length?'<div class="goalLine">'+goals.map(g=>'<span>'+flag(game.teams[g.side])+' '+g.who+' '+mLabel(Math.floor(g.t/60)+1)+'</span>').join('')+'</div>':'';
- $('report').innerHTML='<div><div class="kicker"><div class="eyebrow">'+perspective()+' · '+(minute===0?'Kick-off':mLabel(from)+' – '+mLabel(minute))+'</div><button class="link tag" data-day="method">How it works</button></div><h1>'+headline+'</h1></div><div><p>'+r.why+'</p>'+note+'</div>'+
- '<div class="reportStat">'+stat(n.entries,'Final-third entries',before?.entries??null)+stat(n.box,'Into the box',before?.box??null)+stat(n.shots,'Shots',before?.shots??null)+'</div>'+
- '<div class="tip"><div class="eyebrow">'+(final?'On the replay':'Watch next')+'</div><p>'+r.watch+'</p></div>';
- $('options').innerHTML='<button class="primary" data-day="catchup">What did I miss? '+arrow+'</button>'+
+ const kicker='<div class="kicker"><div class="eyebrow">'+perspective()+' · '+(minute===0?'Kick-off':mLabel(from)+' – '+mLabel(minute))+'</div><button class="link tag" data-day="method">How it works</button></div>';
+ $('report').innerHTML=minute===0
+   ? '<div>'+kicker+'<h1>Watch the wide players</h1></div><p>'+perspective()+' attack to the right in '+shirtColour()+'. When the ball goes forward, who stays near the sideline?</p>'
+   : '<div>'+kicker+'<h1>'+headline+'</h1></div><div><p>'+r.why+'</p>'+note+'</div>'+
+     '<div class="reportStat">'+stat(n.entries,'Final-third entries',before?.entries??null)+stat(n.box,'Into the box',before?.box??null)+stat(n.shots,'Shots',before?.shots??null)+'</div>'+
+     '<div class="tip"><div class="eyebrow">'+(final?'On the replay':'Watch next')+'</div><p>'+r.watch+'</p></div>';
+ $('options').innerHTML=(minute===0
+    ? '<button class="primary" data-jump="10">Jump to 10′ '+arrow+'</button>'
+    : '<button class="primary" data-day="catchup">What did I miss? '+arrow+'</button>')+
  '<div class="row"><button class="link" data-day="predict">'+(minute<=80?'Predict the next 10′':'Try a 10′ prediction')+'</button><button class="link" data-day="moments">Key moments '+arrow+'</button></div>';
  if(!sequence().includes(eventId))eventId=shotId||r.evidence;
  showEvent();showWatch();
@@ -114,6 +120,32 @@ function showChance(id){
  render();pitch.scrollIntoView({block:'nearest'});
  if(shot.setup&&!reduced)playingShot=setTimeout(()=>{eventId=id;showEvent()},2400);
 }
+// Illustration from the announced XI, with the selected side attacking right.
+// The positions are diagram anchors. They are never used to compute a statistic.
+const slots = {
+ 1:[6,40],2:[16,69],3:[15,52],4:[15,40],5:[15,28],6:[16,11],
+ 7:[29,71],8:[29,9],9:[29,53],10:[27,40],11:[29,27],13:[36,56],15:[36,24],
+ 17:[43,69],18:[42,52],19:[41,40],20:[42,28],21:[43,11],23:[53,40]
+};
+function formationAtKickoff(){
+ const sides=[side,1-side].map(n=>game.lineups?.find(l=>l.team===game.teams[n]));
+ if(sides.some(l=>!l||l.slots.length!==11||l.slots.some(([pos])=>!slots[pos])))return false;
+ let art=turf(false);
+ for(const [team,l] of sides.entries()){
+   for(const [pos,number] of l.slots){
+     const [x,y]=slots[pos];
+     const point=xy(team?[120-x,80-y]:[x,y]);
+     art+=kitMarker(perspective(),...point,number,!team,false,window.innerWidth<500?21:18);
+   }
+ }
+ const name=sides[0].formation.split('').join('–');
+ pitch.innerHTML=art;
+ pitch.setAttribute('aria-label',perspective()+' start in a '+name+' formation. They attack to the right in '+shirtColour()+'. Illustrated positions.');
+ $('filmTitle').textContent='Starting XI';
+ $('caption').textContent=perspective()+' · '+name+' · Illustration →';
+ return true;
+}
+
 function showEvent(){
  const seq=sequence(),event=game.events[eventId];
  write('at-'+game.id,{side,minute,eventId,shotId});
@@ -122,9 +154,12 @@ function showEvent(){
  const empty=!event;
  $('later').disabled=$('earlier').disabled=seq.length<=1;
  $('bookmark').disabled=empty;
+ for(const id of ['bookmark','earlier','later'])$(id).hidden=empty;
  if(empty){
-   pitch.innerHTML=turf(false);pitch.setAttribute('aria-label','No recorded action in this window');
-   $('caption').textContent='Move ahead to see the first action';
+   if(minute!==0 || !formationAtKickoff()){
+     pitch.innerHTML=turf(false);pitch.setAttribute('aria-label','No recorded action in this window');
+     $('caption').textContent='Move ahead to see the first action';
+   }
  }else{
    drawFrame(event,game.numbers[event.who]||'',game.teams[side]);
    const line=event.kind==='Shot'?event.who+' · '+outcome(event):event.who+' → '+(event.to||'Team-mate');
@@ -186,7 +221,7 @@ function catchUp(){
 }
 function method(){
  popup('About Matchday','<p>Choose your side and move the match clock. OFFBALL compares the last ten minutes with the previous ten. The replay shows only actions that have happened by that minute.</p>'+
- '<div class="item"><b>Reading the numbers</b><p>Entries count successful passes from outside to inside the final third or penalty area. Carries are excluded. No comparison appears until both ten-minute windows are complete.</p></div>'+
+ '<div class="item"><b>Reading the numbers</b><p>The final third is the part of the pitch closest to the other team’s goal. The box is the large rectangle around that goal. We count passes into each area. Running in with the ball is excluded. No comparison appears until both ten-minute windows are complete.</p></div>'+
  '<p>Both teams attack to the right. The dashed line marks camera coverage. Dots show only visible players from a 360 snapshot. Without a snapshot you see the action alone.</p>'+
  '<p>First-half added time is excluded. The end of the second half includes added time. Only the full-time button marks the final result.</p>'+
  '<p>Data by <a href="https://github.com/hudl/open-data" target="_blank" rel="noopener">StatsBomb</a> · Match '+game.id+' · '+game.count.toLocaleString('en-GB')+' events. The coach uses match rules on this device. Temporal checks predictions separately.</p>');
@@ -195,12 +230,27 @@ function method(){
 // Session-independent request IDs keep an interrupted prediction recoverable.
 // Store one item per request so different browser tabs never erase each other.
 const watchKey='offball.watch.';
+function validWatch(v){
+ const b=v?.body,g=gameById(b?.match);
+ if(!g||!/^watch-[0-9a-f]{32}$/.test(b.id)||![0,1].includes(b.side)||
+    !Number.isInteger(b.minute)||b.minute<0||b.minute>80||typeof b.pick!=='boolean')return false;
+ const r=v.result;
+ if(v.phase!=='done')return ['queued','waiting','interrupted'].includes(v.phase)&&r==null;
+ if(!r||!['match','side','minute','pick'].every(k=>r[k]===b[k]))return false;
+ // A completed server receipt must agree with the fixture loaded on this device.
+ const team=g.teams[b.side],start=b.minute*60;
+ const shots=Object.values(g.events).filter(e=>e.kind==='Shot'&&e.team===team&&e.t>=start&&e.t<start+600)
+    .sort((a,b)=>a.t-b.t);
+ if(r.shots!==shots.length||r.correct!==(!!shots.length===b.pick))return false;
+ if(!shots.length)return r.first===null;
+ return ['id','who','t'].every(k=>r.first?.[k]===shots[0][k]);
+}
 function storedCalls(){
  try{
   const keys=Object.keys(localStorage).filter(k=>k.startsWith(watchKey));
   return keys.flatMap(k=>{try{
     const v=JSON.parse(localStorage.getItem(k));
-    return v&&v.body&&gameById(v.body.match)&&/^watch-[0-9a-f]{32}$/.test(v.body.id)?[v]:[];
+    return validWatch(v)&&watchKey+v.body.id===k?[v]:[];
   }catch{return []}}).sort((a,b)=>b.time-a.time);
  }catch{return []}
 }
@@ -259,7 +309,7 @@ function viewWatch(c){
  const finished=calls.filter(v=>v.result);
  const r=c.result;
  const learned=finished.filter(v=>v.result.correct).length;
- const link=c.url&&c.url.startsWith('http://127.0.0.1:8326/')?'<a href="'+escapeHTML(c.url)+'" target="_blank" rel="noopener">Temporal history ↗</a>':'';
+ const link=typeof c.url==='string' && ['8326','8336'].some(port=>c.url.startsWith('http://127.0.0.1:'+port+'/'))?'<a href="'+escapeHTML(c.url)+'" target="_blank" rel="noopener">Temporal history ↗</a>':'';
  const g=gameById(b.match),shot=g.events[r?.first?.id],pass=g.events[shot?.setup];
  const before=g.minutes[b.minute].teams[b.side].now,after=g.minutes[b.minute+10].teams[b.side].now;
  const cue=!r?'':pass?'Watch '+escapeHTML(shot.who)+' as '+escapeHTML(pass.who)+' looks up. How much room is there to turn?':
@@ -282,12 +332,16 @@ async function syncWatch(){
  try{
    const res=await fetch(send?'/api/watch':'/api/watch?id='+c.body.id,
      {cache:'no-store',signal:AbortSignal.timeout(4500),...(send?{method:'POST',headers:{'Content-Type':'application/json','X-Offball':'1'},body:JSON.stringify(c.body)}:{})});
-   if(res.status===404&&!send){c.phase='queued';throw Error('Missing claim')}
-   if(res.status===409||res.status===400){c.phase='interrupted';keep(c);return}
+   if((res.status===404&&!send)||res.status===409||res.status===400){
+     // The server previously accepted this call. Never silently place it again.
+     c.phase='interrupted';c.persisted=keep(c);return;
+   }
    if(!res.ok)throw Error('Service unavailable');
    const v=await res.json();
    if(v.id!==c.body.id||!['waiting','done','interrupted'].includes(v.phase))throw Error('Unconfirmed receipt');
-   if(v.phase==='done'&&(!v.result||!['match','side','minute','pick'].every(k=>v.result[k]===c.body[k])))throw Error('Mismatched receipt');
+   if(!validWatch({body:c.body,phase:v.phase,result:v.result})){
+     c.phase='interrupted';c.persisted=keep(c);return;
+   }
    Object.assign(c,{phase:v.phase,url:v.url,result:v.result});c.persisted=keep(c);
    offline=false;backoff=900;
  }catch{offline=true;backoff=Math.min(backoff*1.8,9000)}
