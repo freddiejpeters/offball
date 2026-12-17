@@ -1,5 +1,5 @@
 """Create a private, self-contained football rehearsal when the server is unavailable."""
-import sys,json,base64
+import sys,json,base64,re
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(root))
@@ -8,6 +8,10 @@ web=root/'web'
 def uri(name,kind):
     return 'data:'+kind+';base64,'+base64.b64encode((web/name).read_bytes()).decode('ascii')
 html=(web/'index.html').read_text()
+html=html.replace('<link rel="stylesheet" href="matchday.css">','')
+html=re.sub(r'<nav class="routes".*?</nav>', '', html, flags=re.S)
+html=html.replace('<link rel="stylesheet" href="practice.css">','')
+html=html.replace('<script src="opening.js" defer></script>','').replace('<script src="analysis.js" defer></script>','')
 before,minutes,frames=football.load()
 data={"base":model.apply(model.fresh(),before,set())["counts"],
       "clips":football.showcase(sum(minutes,[]),frames),
@@ -53,6 +57,7 @@ function begin(){
 """+js[js.index("document.addEventListener('click'"):]
 js=js[:js.index("$('link').onclick")]+"$('ask').onclick=openCoach;"+"sync();"
 js=js.replace("if('serviceWorker' in navigator){","if(false){").replace("let pending=vault.get('outbox'),paused=!!vault.get('paused')","let pending=null,paused=false")
+js=js.replace("typeof resumeSaved==='function'","false")
 js=js.replace(" status();","").replace("let key=saved()","let key=''").replace("const sessionKey='offball.v1'","const sessionKey='offball.film'")
 js=js[:js.index(" $('evidence').innerHTML")]+"\n}\n"+js[js.index("function modal(type"):]
 js=js.replace("const down=!state.pid&&s.killed;","const down=false;").replace("state.pid?'Worker '+state.pid:'Starting worker'","'Recorded match'")

@@ -1,0 +1,23 @@
+.groundHead{display:flex;align-items:center;justify-content:space-between;min-height:clamp(58px,10vh,96px)}
+.ground .side{justify-content:center;gap:18px}
+#groundCoach>h1{font-size:clamp(27px,2.5vw,40px);line-height:1.07;letter-spacing:-.05em;text-wrap:balance}
+.ground .legend span{display:flex!important}
+.ground .runKey{display:inline-block;width:19px;border-top:2px dashed var(--accent)}
+.ground #clue{font-size:15px;line-height:1.45;color:#dfeaed;min-height:2.9em}
+.ground .lower{flex:0 0 auto}
+#groundCoach .pick{text-align:left;min-height:55px;gap:13px;justify-content:flex-start}
+#groundCoach .pick:hover{background:#25342a;border-color:#c4fa5788}
+#groundCoach .pick b{font-weight:590;line-height:1.28}
+#groundCoach .pick span{color:var(--accent);font:500 12px var(--mono)}
+#groundCoach .pick em{font-style:normal;margin-left:auto;color:var(--accent)}
+#groundCoach .item{line-height:1.45}
+#groundCoach .item b{margin-bottom:6px;display:block}
+#groundCoach .link,.ground #topics{min-height:39px}
+.ground #closeNotes{font-size:27px}
+.ground .chip span{display:inline;color:var(--accent)}
+#list{display:grid;gap:10px;margin:16px 0}
+#list .item{text-align:left;display:grid;gap:8px;line-height:1.4}
+#list p{margin:0}
+#list small{font:500 12px var(--mono);color:var(--accent)}
+.ground footer{font-size:12px}
+@media(max-width:900px){.ground .wrap{max-width:655px}.ground .side{gap:12px}.groundHead{min-height:49px}.ground .lower{gap:9px;min-height:0;padding:11px 13px}.ground #clue{font-size:14px}.ground .footright{display:none}.ground #groundCoach .pick{min-height:47px}.ground .eyebrow{font-size:10px}.ground .legend{gap:12px;font-size:11px}.ground .field .bar{padding-block:10px}.ground #groundCoach h1{font-size:25px}.ground .field .smallcaps{font-size:10px}}

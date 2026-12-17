@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c0f12">
+<title>Matchday · OFFBALL</title>
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="matchday.css">
+<link rel="stylesheet" href="practice.css">
+<script src="fixtures.js" defer></script>
+<script src="board.js" defer></script>
+<script src="day.js" defer></script>
+</head>
+<body class="day">
+<header><div class="wrap navigation">
+  <div class="wordmark"><img src="mark.svg" width="37" alt="">OFFBALL</div>
+  <nav class="routes" aria-label="Views"><a href="/">Challenge</a><a href="/matchday.html" aria-current="page">Matchday</a><a href="/ground.html">At the ground</a><a href="/practice.html">Practice</a></nav>
+  <div class="tools"><button id="fixtures" class="chip">Matches <span>⌄</span></button>
+  <button id="saved" aria-label="Saved moments" class="quiet"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 4q0-1 1-1h10q1 0 1 1v17l-6-4-6 4z" stroke="currentColor" stroke-width="1.7" fill="none"/></svg><span id="savedCount"></span></button>
+  <button id="info" aria-label="How Matchday works" class="quiet"><svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="1.7" fill="none"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v2"/></svg></button></div>
+</div></header>
+<main class="wrap">
+ <div id="missing" hidden><h1>Match files unavailable</h1><p>Run bash prepare.sh in OFFBALL and refresh. The coach challenge is still available.</p><a class="primary" href="/">Challenge</a></div>
+ <section id="matchday">
+ <section class="match" aria-label="Replay scoreboard">
+   <button class="meta" id="changeFixture"><div class="eyebrow" id="competition"></div><span id="location"></span></button>
+   <div class="score" id="teams"></div>
+   <div class="clock"><span id="stage">Match replay</span><time id="moment">45:00</time></div>
+ </section>
+ <div class="layout">
+   <section class="panel field">
+    <div class="bar"><h2><span class="smallMark"></span><span id="filmTitle">Match replay</span><button class="link" id="exitShot" hidden>Back</button></h2><div class="seg" id="perspective"></div></div>
+    <div class="pitch" id="film"><svg id="pitch" viewBox="0 0 900 550" role="img" aria-label="Recorded match event"></svg></div>
+    <div class="lower">
+     <div class="row momentRow"><button id="earlier" aria-label="Previous action" class="step">‹</button><div id="caption"></div>
+     <button id="later" aria-label="Next action" class="step">›</button>
+     <button id="bookmark" aria-label="Save this moment" class="quiet"></button></div>
+     <div class="scrub"><input type="range" min="0" max="95" aria-label="Match minute" id="minute"><div id="tickMarks"></div></div>
+     <div class="row transport"><button id="rewind" class="shift">−10′</button><button id="half">Half-time</button><button id="full">Full-time</button><button id="skip" class="shift">+10′</button></div>
+    </div>
+   </section>
+   <section class="panel side briefing">
+    <div id="report" aria-live="polite"></div>
+    <div id="options"></div>
+   </section>
+ </div>
+ <section id="watchCard" class="ledger" hidden aria-live="polite"></section>
+ </section>
+ <footer><button class="source" id="source">Match replay · Data by StatsBomb</button><img id="sb" src="statsbomb.png" alt="StatsBomb"><span class="footright" id="cacheLabel">Local replay</span></footer>
+</main>
+<dialog id="modal"><div class="modalhead"><h2 id="title"></h2><button aria-label="Close" id="close" class="quiet">×</button></div><div id="content"></div></dialog>
+</body>
+</html>

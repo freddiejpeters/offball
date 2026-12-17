@@ -1,0 +1,96 @@
+.routes a {min-height:44px}
+.training-top {display:flex;align-items:center;justify-content:space-between;margin:26px 2px 20px;gap:12px}
+.training-top h1 {font-size:clamp(21px,2.5vw,34px);letter-spacing:-.046em;line-height:1.14;margin-top:7px}
+.practice-score {font-size:24px;font-weight:700;letter-spacing:-.045em;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.practice-score small {font-size:12px;display:block;color:var(--muted);font-weight:500;letter-spacing:0;margin-top:3px}
+.training-field {width:100%;height:auto}
+.practice .field {align-self:start}
+.practice .side {justify-content:center;gap:18px}
+.practice .side h2 {font-size:clamp(25px,2.1vw,36px);line-height:1.1;letter-spacing:-.05em}
+.practice .side .secondary,.practice .side .primary {min-height:54px;font-size:16px;justify-content:space-between;padding:13px 16px}
+.practice .list {gap:10px}
+.practice .side .secondary:hover {background:#253227;border-color:#bdf250}
+.practice .side .secondary span {font-size:18px;color:#bff45e}
+.practice .drill-tip {font-size:14px;line-height:1.45;padding:14px 16px;background:#c3ff650b;color:#d6ebbf;border-left:2px solid var(--accent);border-radius:0 10px 10px 0}
+.practice .depth-cue{font-size:14px;color:#f7dfab;line-height:1.45}
+.practice .lower {flex:0;gap:9px}
+.practice .cue {font-size:14px;line-height:1.4;min-height:20px}
+.practice .smallcaps {white-space:normal}
+.practice .eyebrow {display:flex}
+.practice #how p {line-height:1.6;margin-top:13px;font-size:15px}
+.practice #exit {font-size:28px}
+.practice .item {color:#c4ced1;line-height:1.45}
+.practice #localStatus {font-size:12px}
+.practice #surface{position:relative}
+.practice #surface svg {background:#124c39}
+.practice #drillTitle:focus {outline:none}
+.practice .footright {margin-left:auto}
+@media(max-width:1050px){
+  .navigation{flex-wrap:wrap;height:auto;gap:0;padding-top:6px}
+  .routes{order:3;width:100%;height:44px;justify-content:center;gap:24px;font-size:13px}
+  .routes a{min-width:0;min-height:44px}
+}
+@media(max-width:900px){
+ .practice .layout{gap:13px}
+ .practice .side{padding:18px;gap:13px}
+ .practice .list{display:grid;grid-template-columns:1fr 1fr}
+ .practice .side .secondary{font-size:15px;padding:12px}
+ .practice .field{width:100%}
+ .practice .bar{padding:8px 14px}
+ .practice .lower{padding:11px 16px}
+ .practice .side .secondary span{display:none}
+ .training-top{margin:14px 2px}
+ .practice .tools button{min-height:44px}
+ .practice .side .eyebrow{display:flex}
+ .practice-score{font-size:21px}
+}
+@media(max-width:620px){
+ .practice .side{padding:15px;gap:10px}
+ .practice .side .secondary,.practice .side .primary{min-height:48px;font-size:14px}
+ .practice footer{gap:7px}
+ .practice .footright{display:none}
+ .practice .side h2{font-size:23px}
+ .practice .cue{font-size:13px}
+ .practice .eyebrow{font-size:10px}
+ .practice .lower{padding:8px 13px}
+ .practice .bar{padding:6px 12px}
+ .practice #stamp{font-size:14px}
+ .practice .legend{gap:14px}
+ .practice .field .legend span{display:flex}
+ .practice .training-top{margin:12px 1px}
+ .routes{gap:18px}
+ .tools button.quiet,#status{min-height:42px}
+ .chips button,.seg button,.toggle button{min-height:40px}
+}
+@media(max-width:380px){.routes{gap:12px;font-size:12px}.practice .side .secondary{padding:10px 6px}}
+.answer-facts{display:grid;gap:8px;margin:12px 0}
+.answer-facts div{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff1a;padding:6px 0}
+.answer-facts b{color:var(--accent);font-variant-numeric:tabular-nums}
+#answer .numbers{line-height:1.6;font-size:13px;overflow-wrap:anywhere;white-space:pre-wrap}
+#answer details{margin-top:12px}
+#answer .link{min-height:44px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media(max-width:1150px){
+  .navigation{height:auto;flex-wrap:wrap;gap:0;padding-top:5px}
+  .routes{order:3;width:100%;height:42px;justify-content:center;gap:22px;font-size:13px}
+  .routes a{min-width:0;min-height:42px}
+}
+@media(max-width:540px){
+  .routes{gap:0;justify-content:space-between;font-size:12px}
+  .navigation .wordmark{font-size:18px;gap:3px;white-space:nowrap}
+  .wordmark img{width:24px}
+  .navigation .tools{gap:1px}
+  .tools .quiet{min-width:34px;padding-inline:3px}
+  .tools #status{padding-inline:4px;gap:3px}
+  .tools .ask{padding:5px 7px}
+  .tools .ask i{display:none}
+  .navigation #guide{display:none}
+}
+@media(max-width:370px){
+  .routes{font-size:11px}
+  .navigation .wordmark{font-size:16px}
+  .navigation .wordmark img{width:21px}
+  .tools .quiet{min-width:30px}
+  .tools #status{font-size:0}
+  .tools #status:after{font-size:10px}
+}

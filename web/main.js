@@ -5,16 +5,42 @@ const ic=(id,w=18)=>`<i aria-hidden="true"><svg width="${w}" height="${w}" viewB
 document.querySelectorAll('[data-icon]').forEach(x=>x.outerHTML=ic(x.dataset.icon,x.dataset.icon==='down'?14:18));
 const sec=n=>String(n).padStart(2,'0');
 const time=n=>sec(Math.floor(n/60))+':'+sec(n%60);
-const outcome=e=>({Goal:'Goal',Blocked:'Blocked','Off T':'Wide',Wayward:'Wide'}[e.outcome]||'Shot');
+const outcome=e=>({Goal:'Goal',Blocked:'Blocked','Off T':'Off target',Wayward:'Off target',Post:'Woodwork',Saved:'Saved'}[e.outcome]||'Shot');
 const shirt=n=>`<svg class="jersey" viewBox="0 0 40 38" aria-hidden="true"><path d="M13 3 4 7 1 16l7 3 2-3v19h20V16l2 3 7-3-3-9-9-4q-7 8-14 0Z" fill="#de3043" stroke="#f76067" stroke-width="1.2"/><path d="m3 16 5 2m24 0 5-2M13 3q7 9 14 0" stroke="#ffbe69" stroke-width="2" fill="none"/><text x="20" y="26" font-size="14" text-anchor="middle" font-weight="800" fill="#fff">${n}</text></svg>`;
 const display={Olmo:'Olmo can stay high. If England chase the two deeper midfielders, look for him behind them.',Ruiz:'Ruiz has been Spain’s main outlet. Can he keep getting forward from his deeper role?',Morata:'Morata can drop towards midfield for a pass. Watch whether a centre-back follows him.'};
 let state,chosen='',chaos=true,after=true,mode='',index=0,playing=false,interval,showing='',speech=false,latest='',waiting=false,failed=0,lastKey='',version=0;
 const sessionKey='offball.v1';
-function saved(){try{return localStorage.getItem(sessionKey)||''}catch{return ''}}
-function remember(key){try{if(key)localStorage.setItem(sessionKey,key);else localStorage.removeItem(sessionKey)}catch{}}
+const replayID=id=>typeof id==='string'&&/^offball-[0-9a-f]{32}$/.test(id);
+
+// The active replay and simulated connection belong to this tab. Durable votes are
+// addressed by their request ID, so clearing one cannot clear another tab's choice.
+function saved(){
+ try{
+  const id=sessionStorage.getItem(sessionKey);
+  if(id!==null)return replayID(id)?id:'';
+  // One-time upgrade from the v2 single replay store.
+  const outbox=JSON.parse(localStorage.getItem('ob2.outbox')||'null');
+  const old=outbox?.id||localStorage.getItem(sessionKey);
+  if(!replayID(old))return '';
+  for(const name of ['outbox','snapshot','lesson']){
+   const value=JSON.parse(localStorage.getItem('ob2.'+name)||'null');
+   if((name==='snapshot'?value?.session?.id:value?.id)===old)
+    localStorage.setItem('ob3.'+old+'.'+name,JSON.stringify(value));
+  }
+  if(localStorage.getItem('ob2.paused')==='true')sessionStorage.setItem('ob3.paused','true');
+  sessionStorage.setItem(sessionKey,old);
+  for(const name of ['outbox','snapshot','lesson','paused'])localStorage.removeItem('ob2.'+name);
+  localStorage.removeItem(sessionKey);
+  return old;
+ }catch{return ''}
+}
+function remember(id){
+ try{sessionStorage.setItem(sessionKey,id)}catch{}
+}
 let key=saved();
 const session=()=>state?.session;
 const done=()=>session()?.phase==='done';
+const interrupted=()=>session()?.phase==='interrupted';
 function flag(msg=''){$('warning').textContent=msg;$('warning').hidden=!msg}
 function status(){
  const healthy=state?.pid&&!failed&&!paused;
@@ -38,12 +64,12 @@ $('audio').onclick=()=>{speech=!speech;$('audio').innerHTML=ic(speech?'pause':'a
 const eye=t=>`<div class="eyebrow">${ic('coach',20)}${t}</div>`;
 function choices(){
  const list=['Ruiz','Olmo','Morata'].map(n=>`<button class="pick ${n===chosen?'selected':''}" data-pick="${n}" aria-pressed="${n===chosen}">${shirt(person[n][1])}<span class="name"><strong>${person[n][0]}</strong><small>${person[n][2]}</small></span><span class="prev">${state.base[n]}</span><span class="ring"></span></button>`).join('');
+ const rest=typeof resumeSaved==='function'?savedChoices():[];
+ const recover=rest.length?'<button class="link" data-act="recover">Resume saved replay'+(rest.length>1?'s':'')+'</button>':'';
  $('coach').innerHTML=eye('Coach’s call')+`<h1>Who finds space?</h1>
- <p>Rodri’s off injured. Ruiz drops deeper. Who gets the most passes in the <b>shaded zone</b> in the next 15 minutes?</p>
- <div class="choices"><div class="row smallcaps"><span>Your pick</span><span>Passes · 30′–45′</span></div><div class="list">${list}</div></div>
- <div class="toggle"><button data-act="testinfo" class="link">${ic('bolt',16)}Worker crash test ${ic('info',14)}</button>
- <button aria-label="Worker crash test" role="switch" data-act="chaos" aria-checked="${chaos}"><span class="switch"></span></button></div>
- <button class="primary" data-act="start" ${waiting||!chosen?'disabled':''}>${!chosen?'Pick a player':waiting?'Locking your call…':'Lock in '+chosen+' '+ic('right',20)}</button>`;
+ <p>Rodri’s off. Ruiz drops deeper. Who will receive the most passes in the <b>shaded zone</b> over the next 15 minutes?</p>
+ <div class="choices"><div class="row smallcaps"><span>Your pick</span><span>In zone · 30′–45′</span></div><div class="list">${list}</div></div>
+ <button class="primary" data-act="start" ${waiting||!chosen?'disabled':''}>${!chosen?'Pick a player':waiting?'Locking your call…':'Lock in '+chosen+' '+ic('right',20)}</button>${recover}`;
 }
 function film(){
  if(lessonMode)return lessonData.frames;
@@ -59,7 +85,7 @@ const lessons={
 };
 function stopFilm(){clearTimeout(interval);playing=false}
 function startFilm(){
- const all=film(); if(!all.length)return;
+ clearTimeout(interval);const all=film(); if(!all.length)return;
  if(index>=all.length-1)index=0;
  playing=true;board();
  const tick=()=>{if(!playing)return;index++;if(index>=film().length-1)stopFilm();board();if(playing)interval=setTimeout(tick,2200)};
@@ -113,6 +139,21 @@ function result(s){
  ${state.build==='2'?'<button class="secondary follow" data-act="lesson">Test yourself at 85′ →</button>':''}
  <div class="row"><button class="link" data-act="proof">${ic('shield',16)}View proof</button><button class="quiet" data-act="reset">${ic('again',16)}Play again</button></div>`;
 }
+function interruptedView(s){
+ const reasons={
+  missing_run:'This replay is missing from local history.',
+  workflow_closed:'The workflow closed before the coach could finish.',
+  receipt_mismatch:'The saved debrief could not be verified.',
+  history_mismatch:'The recorded match and workflow history disagree.',
+  pick_locked:'Another choice was already locked for this replay.',
+  invalid_pick:'The service could not accept this choice.'
+ };
+ const reason=reasons[s.failureCode]||'This replay could not be verified.';
+ $('phase').textContent='Interrupted';
+ $('coach').innerHTML=eye('Replay interrupted')+'<h1>Let’s try again.</h1><p>'+reason+
+  ' No result was awarded.</p><button class="primary" data-act="reset">'+ic('again')+
+  'Start a fresh replay</button>'+(s.run?'<button class="link" data-act="proof">View history</button>':'');
+}
 function draw(){
  status();
 
@@ -124,9 +165,9 @@ function draw(){
  $('home').textContent=state.score[0];$('away').textContent=state.score[1];
  $('phase').textContent=!s?'Half-time':done()?'Debrief':'Replay';
  $('clock').textContent=time((45+(s?.sent||0))*60);
- if(!s)choices();else if(!done())underway(s);else if(lessonMode){drawLesson();return}else{mode='move';index=0;result(s)}
+ if(!s)choices();else if(interrupted())interruptedView(s);else if(!done())underway(s);else if(lessonMode){drawLesson();return}else{mode='move';index=0;result(s)}
  board();
- $('evidence').innerHTML=!s?'':`<div class="ledger ${!state.pid?'down':''}">${ic(done()?'shield':'bolt',24)}<div><strong>${done()?(s.down?'Recovered on the same workflow':'Workflow verified'):!state.pid?'Worker offline · match still running':'Temporal event history'}</strong><p>${done()?`${s.down?s.down+' match minutes offline · ':''}${s.proof.signals} signals · ${s.result.duplicates} duplicate${s.result.duplicates===1?'':'s'} ignored · 1 debrief`:s.logs.at(-1).detail}</p></div><button data-act="proof" class="link">View history ${ic('right',16)}</button></div>`;
+ $('evidence').innerHTML=!s||interrupted()?'':`<div class="ledger ${!state.pid?'down':''}">${ic(done()?'shield':'bolt',24)}<div><strong>${done()?(s.down?'Recovered on the same workflow':'Workflow verified'):!state.pid?'Worker offline · match still running':'Temporal event history'}</strong><p>${done()?`${s.down?s.down+' match minutes offline · ':''}${s.proof.signals} signals · ${s.result.duplicates} duplicate${s.result.duplicates===1?'':'s'} ignored · 1 debrief`:s.logs.at(-1).detail}</p></div></div>`;
  if(showing==='proof')modal('proof',false);
 }
 function modal(type,open=true){
@@ -141,7 +182,10 @@ function modal(type,open=true){
  };
  if(type==='proof'){
  const l=s?.logs||[], r=s?.result;
- tabs.proof=['Temporal history',`<div class="item"><div class="row"><b>${state?.pid?'Worker '+state.pid:'Worker offline'}</b><span class="smallcaps">LOCAL · SQLite</span></div><p>${s?.proof?`${s.proof.signals} signals · ${r.duplicates} duplicate${r.duplicates===1?'':'s'} ignored<br>${r.read} unique events · 1 saved debrief`:s?'Accepted signals stay in Temporal while the coach is offline.':'Lock in a player to create a new workflow. The local service keeps its history on this Mac.'}</p>${s?.run?`<span class="code">Run &nbsp;${s.run}</span>`:''}</div>
+ const settings=!s&&!pending?` <div class="toggle"><button data-act="testinfo" class="link">${ic('bolt',16)}Worker crash test ${ic('info',14)}</button>
+ <button aria-label="Worker crash test" role="switch" data-act="chaos" aria-checked="${chaos}"><span class="switch"></span></button></div>
+`:'';
+ tabs.proof=['Temporal history',`${settings}<div class="item"><div class="row"><b>${state?.pid?'Worker '+state.pid:'Worker offline'}</b><span class="smallcaps">LOCAL · SQLite</span></div><p>${s?.proof?`${s.proof.signals} signals · ${r.duplicates} duplicate${r.duplicates===1?'':'s'} ignored<br>${r.read} unique events · 1 saved debrief`:s?'Accepted signals stay in Temporal while the coach is offline.':'Lock in a player to create a new workflow. The local service keeps its history on this Mac.'}</p>${s?.run?`<span class="code">Run &nbsp;${s.run}</span>`:''}</div>
  ${s?.after?`<p>Worker <b>${s.before}</b> stopped. Temporal accepted <b>${s.down} match minutes</b> before worker <b>${s.after}</b> resumed the call.</p>`:''}
  ${s?.proof?proofCode(s):''}
  ${l.length?`<div class="log">${[...l].reverse().map(x=>`<div><span>${x.kind}</span><small>${x.detail}</small></div>`).join('')}</div>`:''}
@@ -158,12 +202,60 @@ $('close').onclick=()=>$('modal').close();
 $('modal').onclose=()=>showing='';
 $('modal').onclick=e=>{if(e.target===$('modal'))$('modal').close()};
 const tabMemory=new Map();
+function storagePath(name,id){
+ if(name==='paused')return 'ob3.paused';
+ if(name==='deep'||name==='kickoff')return 'ob2.'+name;
+ return replayID(id)?'ob3.'+id+'.'+name:null;
+}
+const tabLocal=name=>['paused','lessonFrame','lessonHidden'].includes(name);
 const vault={
- get(k){if(tabMemory.has(k))return tabMemory.get(k);try{return JSON.parse(localStorage.getItem('ob2.'+k)||'null')}catch{return null}},
- set(k,v){try{if(v===null)localStorage.removeItem('ob2.'+k);else localStorage.setItem('ob2.'+k,JSON.stringify(v));tabMemory.delete(k);return true}catch{tabMemory.set(k,v);return false}}
+ get(name,id=key){
+  const path=storagePath(name,id);
+  if(!path)return null;
+  if(tabMemory.has(path))return tabMemory.get(path);
+  try{
+   const store=tabLocal(name)?sessionStorage:localStorage;
+   return JSON.parse(store.getItem(path)||'null');
+  }catch{return null}
+ },
+ set(name,value,id=key){
+  const path=storagePath(name,id);
+  if(!path)return false;
+  try{
+   const store=tabLocal(name)?sessionStorage:localStorage;
+   if(value===null)store.removeItem(path);
+   else store.setItem(path,JSON.stringify(value));
+   tabMemory.delete(path);
+   return true;
+  }catch{tabMemory.set(path,value);return false}
+ }
 };
-let pending=vault.get('outbox'),paused=!!vault.get('paused'),timer,offlineReady=false,connected=false,restoring=false;
-let lessonMode=false,lessonData=null,lessonBusy=false,askSeq=0;
+function validPick(pick,id){
+ return replayID(id)&&pick?.id===id&&Object.hasOwn(person,pick.pick)&&typeof pick.chaos==='boolean';
+}
+function savedChoices(){
+ const ids=new Set();
+ try{
+  for(let i=0;i<localStorage.length;i++){
+   const match=/^ob3\.(offball-[0-9a-f]{32})\.(outbox|snapshot|lesson)$/.exec(localStorage.key(i));
+   if(match&&match[1]!==key)ids.add(match[1]);
+  }
+ }catch{}
+ return [...ids].map(id=>{
+  const vote=vault.get('outbox',id),s=vault.get('snapshot',id)?.session;
+  if(validPick(vote,id))return {id,pick:vote.pick,detail:'Pending pick'};
+  if(!s||s.id!==id||!Object.hasOwn(person,s.pick))return null;
+  const lesson=vault.get('lesson',id);
+  if(lesson?.pending)return {id,pick:s.pick,detail:'Pending follow-up'};
+  if(s.phase==='done')return {id,pick:s.pick,detail:lesson?.data?'Saved follow-up':'Saved debrief'};
+  if(s.phase==='interrupted')return null;
+  return {id,pick:s.pick,detail:'Replay at '+(45+s.sent)+'′'};
+ }).filter(Boolean);
+}
+let pending=vault.get('outbox'),paused=!!vault.get('paused'),timer,offlineReady=false;
+if(!validPick(pending,key))pending=null;
+let lessonMode=false,lessonData=null,lessonBusy=false,lessonRetry,askSeq=0;
+let syncing=0;
 const requests=new Set();
 if('serviceWorker' in navigator){
  navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready)
@@ -175,7 +267,14 @@ async function request(path,body){
  requests.add(ctr);
  try{
   const r=await fetch(path,{cache:'no-store',signal:ctr.signal,...(body?{method:'POST',headers:{'Content-Type':'application/json','X-Offball':'1'},body:JSON.stringify(body)}:{})});
-  if(!r.ok)throw Object.assign(new Error('HTTP '+r.status),{code:r.status});
+  if(!r.ok){
+   const message=await r.text();
+   let detail={};
+   try{detail=JSON.parse(message)}catch{}
+   const busy=r.status===409&&(detail.code==='busy'||/already running/i.test(message));
+   const retry=detail.retryable??(busy||r.status===408||r.status===429||r.status>=500);
+   throw Object.assign(new Error('HTTP '+r.status),{code:r.status,reason:detail.code,retryable:retry});
+  }
   return r.status===204?null:await r.json();
  }finally{clearTimeout(cancel);requests.delete(ctr)}
 }
@@ -191,103 +290,158 @@ function network(){
  }else flag();
  status();
 }
-function cache(s){
- if(s?.session)vault.set('snapshot',s);
- else if(s)vault.set('kickoff',s);
+function kickoff(){
+ return vault.get('kickoff')||{base:{Ruiz:6,Olmo:2,Morata:2},session:null,score:[0,0],clips:[]};
 }
 function accept(s){
- failed=0;connected=true;waiting=false;
- if(s){state=s;cache(s)}
+ failed=0;waiting=false;
+ if(s){
+  if(!key&&s.session){
+   // An unscoped state request may return a different tab's running replay.
+   // Keep this fan on the opening board until they explicitly choose to rejoin.
+   state={...kickoff(),base:s.base,build:s.build,pid:s.pid,rev:null};
+  }else{
+   state=s;
+   if(session())vault.set('snapshot',s);
+   else vault.set('kickoff',s);
+  }
+ }
  if(!state)return;
- if(session()){key=session().id;remember(key)}
  network();draw();
- if(!done())schedule(session()?520:15000);
+ if(!done()&&!interrupted())schedule(session()?520:15000);
  const savedLesson=vault.get('lesson');
- if(done()&&savedLesson?.id===key&&!lessonMode&&!restoring&&!lessonBusy)startLesson(savedLesson.pick,true);
+ if(done()&&savedLesson?.id===key&&savedLesson.pending&&!lessonBusy)startLesson(savedLesson.pick,true);
 }
 function closedConnection(){
- waiting=false;failed++;connected=false;network();
+ waiting=false;failed++;network();
  if(pending)queued();
- if(!state&&!key){
-  state={base:{Ruiz:6,Olmo:2,Morata:2},session:null,score:[0,0]};
-  draw();
- }
+ if(!state){state=kickoff();draw()}
  schedule(Math.min(8000,600*2**Math.min(4,failed-1)));
 }
 function queued(){
  chosen=pending.pick;chaos=pending.chaos;after=true;
- if(!state)state=vault.get('kickoff')||{base:{Ruiz:6,Olmo:2,Morata:2},session:null,score:[0,0]};
+ if(!state)state=kickoff();
  board();
- $('coach').innerHTML=eye('Pending confirmation')+`<h1>${chosen} selected.</h1><p>${pending.persisted?'Your pick is stored on this device.':'Keep this tab open to retain your pick.'} The same request will be retried when you reconnect.</p><div class="item"><div class="row">${shirt(no[chosen])}<b>${person[chosen][0]}</b><span class="smallcaps">45′</span></div><p>No score will be shown until Temporal confirms the call.</p></div><button class="primary" data-act="resume">Reconnect & send ${ic('right')}</button>`;
+ $('coach').innerHTML=eye('Pending confirmation')+'<h1>'+chosen+' selected.</h1><p>'+
+  (pending.persisted?'Your pick is stored on this device.':'Keep this tab open to retain your pick.')+
+  ' The same request will be retried when you reconnect.</p><div class="item"><div class="row">'+shirt(no[chosen])+
+  '<b>'+person[chosen][0]+'</b><span class="smallcaps">45′</span></div><p>No score will be shown until Temporal confirms the call.</p></div><button class="primary" data-act="resume">Reconnect & send '+ic('right')+'</button>';
+}
+function clearPending(){
+ const saved=vault.get('outbox');
+ if(saved?.id===pending.id&&saved.pick===pending.pick&&saved.chaos===pending.chaos)vault.set('outbox',null);
+ pending=null;
+}
+function decline(code){
+ const pick=pending?.pick||session()?.pick||'Olmo';
+ if(pending)clearPending();
+ const s={id:key,phase:'interrupted',failureCode:code,sent:0,pick,logs:[],chaos,proof:null,result:null};
+ lessonMode=false;lessonData=null;stopFilm();
+ vault.set('lesson',null);
+ lastKey='';
+ accept({...kickoff(),pid:null,rev:null,read:0,session:s});
 }
 async function sync(){
- if(paused||waiting||lessonBusy)return;
+ if(paused||waiting||lessonBusy||interrupted()||(syncing!==0&&syncing===version))return;
  clearTimeout(timer);
  const round=++version;
+ syncing=round;
  try{
   if(pending){
    const {id,pick,chaos}=pending;
    const response=await request('/api/start',{id,pick,chaos});
-   if(round!==version||response?.session?.id!==id)return;
-   pending=null;vault.set('outbox',null);lastKey='';accept(response);return;
+   if(round!==version)return;
+   if(response?.session?.id!==id||response.session.pick!==pick)throw Error('Unconfirmed replay');
+   clearPending();lastKey='';accept(response);return;
   }
   const params=new URLSearchParams();
   if(key)params.set('id',key);
   if(state?.rev&&!failed&&(state?.session?.id||'')===key)params.set('rev',state.rev);
   const r=await request('/api/state?'+params);
-  if(round===version)accept(r);
+  if(round!==version)return;
+  if(r&&key&&r.session?.id!==key)throw Error('Unexpected replay');
+  accept(r);
  }catch(err){
   if(round!==version)return;
-  if(err.code===404&&key&&!pending){key='';remember('');vault.set('snapshot',null);schedule(0);return}
-  if(err.code===409&&pending){
+  if(err.code===409&&pending&&err.retryable){
    queued();flag('Another replay is in progress. Your pick will follow when it finishes.');schedule(1800);return;
   }
+  if(err.retryable===false){
+   if(err.code===404&&done()){
+    if(vault.get('lesson')?.pending){lessonUnavailable();return}
+    flag('This debrief is saved on your device. The original workflow is unavailable.');return;
+   }
+   decline(err.code===409?'pick_locked':err.code===404?'missing_run':'invalid_pick');return;
+  }
   closedConnection();
- }
+ }finally{if(syncing===round)syncing=0}
+}
+function resumeSaved(id){
+ if(key||pending||!replayID(id)||!savedChoices().some(x=>x.id===id))return;
+ stopFilm();version++;clearTimeout(timer);
+ key=id;remember(key);lastKey='';
+ const savedVote=vault.get('outbox');
+ pending=validPick(savedVote,key)?savedVote:null;
+ $('modal').close();
+ boot();
 }
 function begin(){
- if(waiting||pending||session()||!chosen)return;
+ if(waiting||pending||session()||key||!chosen)return;
  version++;clearTimeout(timer);
- const id='offball-'+crypto.randomUUID().replaceAll('-','');
- key=id;pending={id,pick:chosen,chaos};
+ key='offball-'+crypto.randomUUID().replaceAll('-','');
+ pending={id:key,pick:chosen,chaos};
  pending.persisted=vault.set('outbox',{...pending,persisted:true});
  remember(key);network();queued();
  if(!paused)sync();
 }
 function resetMatch(){
- stopFilm();version++;lastKey='';key='';remember('');after=true;mode='';chosen='';lessonMode=false;lessonData=null;
- vault.set('lesson',null);vault.set('snapshot',null);
+ if(lessonBusy||(vault.get('lesson')?.pending&&vault.get('lesson').pick)){
+  flag('Reconnect to confirm your saved follow-up before starting again.');return;
+ }
+ stopFilm();version++;clearTimeout(timer);clearTimeout(lessonRetry);
+ if(done()||interrupted()){
+  for(const name of ['lesson','snapshot','lessonFrame','lessonHidden'])vault.set(name,null);
+ }
+ lastKey='';key='';remember('');after=true;mode='';chosen='';lessonMode=false;lessonData=null;
  if(window.speechSynthesis)speechSynthesis.cancel();
- state=vault.get('kickoff')||{base:state.base,session:null,score:[0,0],pid:state.pid,build:state.build};
+ state=kickoff();
  draw();network();if(!paused)sync();window.scrollTo({top:0});
 }
 function reconnect(){
  paused=false;vault.set('paused',null);failed=0;network();sync();
- if(done()&&vault.get('lesson')?.id===key&&vault.get('lesson')?.pending)startLesson(vault.get('lesson').pick,true);
 }
 function cut(){
- paused=true;version++;clearTimeout(timer);vault.set('paused',true);connected=false;
+ paused=true;version++;clearTimeout(timer);clearTimeout(lessonRetry);vault.set('paused',true);
+ if(playing){stopFilm();board()}
  for(const request of requests)request.abort();
  if(pending)queued();network();$('modal').close();
 }
 function boot(){
- const snapshot=vault.get('snapshot'),home=vault.get('kickoff');
- if(pending){state=home;key=pending.id;queued()}
- else if(key&&snapshot?.session?.id===key){state=snapshot;draw()}
- else if(home){state=home;draw()}
- if(paused){network();const l=vault.get('lesson');if(l?.id===key&&done())startLesson(l.pick,true)}
- else sync();
+ const snapshot=vault.get('snapshot');
+ if(pending){state=kickoff();queued()}
+ else if(key&&snapshot?.session?.id===key){
+  state=snapshot;draw();
+  // Do not wait for an API call to fail before showing the saved second read.
+  if(done())restoreLesson();
+ }else if(key){
+  state=kickoff();board();
+  $('coach').innerHTML=eye('Reconnecting')+'<h1>Restoring your pick…</h1><p>Waiting for the saved replay.</p><button class="primary" data-act="resume">Reconnect</button>';
+ }else{state=kickoff();draw()}
+ network();
+ if(!paused)sync();
 }
 document.addEventListener('click',evt=>{
  const player=evt.target.closest('[data-player]')?.dataset.player;
- if(player&&person[player]&&!session()&&!pending){chosen=player;choices();board();return}
+ if(player&&person[player]&&!session()&&!pending&&!key){chosen=player;choices();board();return}
  const b=evt.target.closest('button');if(!b||b.disabled)return;
  const {pick,act,view,film:clip,frame}=b.dataset;
- if(pick&&!session()&&!waiting&&!pending){chosen=pick;choices();board();document.querySelector('[data-pick="'+pick+'"]').focus({preventScroll:true});return}
+ if(pick&&!session()&&!waiting&&!pending&&!key){chosen=pick;choices();board();document.querySelector('[data-pick="'+pick+'"]').focus({preventScroll:true});return}
  if(view||act==='flip'){after=view?view==='after':!after;board();return}
  if(clip){stopFilm();index=0;mode=clip;board();return}
- if(frame!==undefined){stopFilm();index=+frame;board();return}
+ if(frame!==undefined&&Number.isInteger(+frame)&&+frame>=0&&+frame<film().length){stopFilm();index=+frame;board();return}
  switch(act){
+ case 'recover':pop('recover','Saved replays',savedChoices().map(x=>'<button class="secondary" data-act="restore" data-id="'+x.id+'">'+x.pick+' · '+x.detail+'</button>').join('')||'<p>These picks were already confirmed.</p>');break;
+ case 'restore':resumeSaved(b.dataset.id);break;
  case 'close':$('modal').close();break;
  case 'source':case 'proof':case 'testinfo':modal(act);break;
  case 'chaos':if(!waiting){chaos=!chaos;b.setAttribute('aria-checked',chaos)}break;
@@ -302,5 +456,5 @@ document.addEventListener('click',evt=>{
 $('link').onclick=disconnectPrompt;
 $('ask').onclick=openCoach;
 window.addEventListener('online',()=>{if(!paused)sync()});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!paused&&!done())sync()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing){stopFilm();board()}else if(!document.hidden&&!paused&&(!done()||vault.get('lesson')?.pending))sync()});
 boot();

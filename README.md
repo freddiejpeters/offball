@@ -1,15 +1,40 @@
 # OFFBALL
 
-**Can you see the next run before the pass?** A matchday companion built with Temporal for the EURO 2024 final. The fan picks a player. The coach commits to a tactical read, waits for match events and returns a verdict the fan can inspect, pass by pass.
+**Watch the player who just made the pass.** Can you spot their next run before the pass?
 
-At half-time in Berlin, Spain lose Rodri. Fans see the substitution. OFFBALL shows them how a player moving backwards can open space for a team-mate. It asks for a prediction, follows the real match and tests the same idea on the winning goal. The entire replay can run on one prepared laptop without venue internet.
+At half-time in the EURO 2024 final, Rodri goes off. Spain need a midfielder to drop deeper. Who will start receiving the ball in the space further forward? Pick a player, then check your read against the next 15 minutes of recorded play. Try the same idea again just before the winning goal.
+
+**[Try At the ground](OFFBALL.html)** · Use GitHub’s **Download raw file** button and open the saved HTML in a browser. This small edition works at any match without an account, server or football data feed. Choose **We can’t play out**, watch the nearest midfielder, then tell OFFBALL what the marker did.
+
+**[Run the full Temporal demo](#run-on-a-mac)** · **[Two-minute walkthrough](#a-two-minute-demonstration)** · **[How recovery works](#what-runs-where)** · **[Design and evidence](EVIDENCE.md)**
+
+This is a local prototype for [Cottage Clásico · Build a coach](https://github.com/malgamves/cottage-classico). GitHub hosts the code. Links to 127.0.0.1 below open services on your own computer after setup.
+
+## Four ways to use OFFBALL
+
+| View | What to try |
+| --- | --- |
+| [Challenge](http://127.0.0.1:8787/) | Pick Ruiz. See why he leads on the whole pitch but falls behind in the target zone. Follow the passer in a second decision at 85:53. |
+| [Matchday](http://127.0.0.1:8787/matchday.html) | Choose Spain v France at 20′. Decide whether Spain will shoot over the next ten minutes, then refresh. Open the result, see Yamal’s first shot, and check the two-goal turnaround. In Netherlands v England, compare 90′ with full-time. |
+| [At the ground](http://127.0.0.1:8787/ground.html) | For a match without a data feed, choose **We can’t play out**. Follow a midfielder off the ball. Report what the marker did and take the next cue back to the pitch. Four illustrated patterns lead to twelve possible observations. The last 100 stay on this device. |
+| [Practice](http://127.0.0.1:8787/practice.html) | Read 603 first-half decisions from the three recordings. Guess whether the next pass goes back to the original passer. Every fourth answer gives advice based on the last eight reads or fewer. The order mixes return passes and alternatives for practice, so it should not be used to estimate match frequencies. |
+
+Matchday compares two ten-minute windows once 20 minutes are available. Entries are completed passes across a boundary. Carries are excluded. A shot at exactly 90:00 appears after the 90′ cursor. First-half added time is excluded from tactical windows. Team attacks are always shown left to right. **Key moments → Review shots so far** opens the shot list up to the displayed clock. Select one for its final pass when recorded, then the shot. Save an action with its bookmark. The match library contains 10,137 source events, 8,795 source frames and 55 shots. The offline files hold selected projections.
+
+### Take it offline
+
+- **Any fixture** · Run `python3 tools/stands.py` to regenerate the included `OFFBALL.html` from source. Its connection policy blocks network requests. Local storage for file URLs depends on the browser.
+- **Practice** · After setup, `.venv/bin/python tools/portable.py` creates a private `.state/OFFBALL-Practice.html`. The file includes the recorded decisions. Keep this copy local. Gold rings show visible opponents whose depth at release fell between the starting and ending positions of the pass. An opponent can be far from the actual passing lane.
+- **Full replay** · Keep the local stack running for Temporal confirmations. Load each view once while connected to the local server. A cached page can show an earlier state, and queued decisions need the server again for verification.
 
 ## Run on a Mac
 
 Use Python 3.11–3.14, the Temporal CLI, curl and either uv or Python venv with pip. The tested development environment uses Python 3.14.7, Temporal CLI 1.10.2, Temporal Python SDK 1.38.0 and aiohttp 3.14.5.
 
 ```bash
-brew install temporal
+git clone https://github.com/freddiejpeters/offball.git
+cd offball
+brew install temporal  # if the CLI is missing
 bash prepare.sh
 bash run.sh
 ```
@@ -23,16 +48,29 @@ Leave Terminal running. Ctrl-C stops the local stack. Relaunch with the same com
 | Time | What to show |
 | --- | --- |
 | 0–20s | “Everybody saw Rodri go off. Who saw the space it opened?” Compare **First half** with **Second half**. Ask the judge who gets more passes in the shaded zone. |
-| 20–40s | Tap the connection icon and **Pause connection**. Let the judge lock in a player. Reload, then **Reconnect & send**. Leave **Worker crash test** enabled. |
+| 20–40s | Tap the connection icon and **Pause connection**. Let the judge lock in a player. Reload, then **Reconnect & send**. The worker crash test is on by default. The switch is in **Temporal** before the first pick. |
 | 40–55s | At 48′ the driver kills the dedicated coach worker. Temporal accepts six further match minutes and one duplicate. At 54′ the driver launches a replacement. The same workflow finishes. |
 | 55–75s | Choose **Pass map**. Ruiz received 16 passes but just one in the zone. Switch to **Target zone**. Olmo received four of his five there. Return to the debrief. |
 | 75–95s | **Watch the move**. Follow Olmo after he releases the ball. Then **Test yourself at 85′**. Who reaches the cross? Let the judge pick and see Oyarzabal score. |
 | 95–115s | **First debrief → View proof**. Show the changed process IDs, the preserved run ID and the actual signal IDs. Expand **View code** or **Open Temporal UI**. |
-| 115–120s | “We lost the connection, killed the coach and sent the same minute twice. The fan still got one answer they could check, pass by pass.” |
+| 115–120s | “We paused this tab, stopped the worker and sent the same minute twice. The fan still got one answer they could check, pass by pass.” |
 
 For questions after the demo try **Ask coach** and “What could Southgate do to stop this?” **Go deeper** changes the level of detail. **Play again** resets the onscreen choice while retaining the prior run in local history.
 
 ## What runs where
+
+```mermaid
+flowchart TD
+    A["Fan locks a choice"] --> B["Browser stores a pending request"]
+    B -->|Repeat the same ID| C["Local Python API and match driver"]
+    C -->|Persist cursor| D["App SQLite"]
+    C -->|Start and signal| E["Temporal service and durable history"]
+    E -->|Replay accepted events| F["Replaceable Python worker"]
+    F -->|Retry the receipt activity| D
+    D --> G["Driver checks result against receipt and history"]
+    E --> G
+    G --> H["Browser displays a verified debrief"]
+```
 
 - The match driver reads local StatsBomb events in 15 one-minute batches. It persists an acknowledgement cursor in SQLite. Resending a batch after an ambiguous response is safe.
 - A Python SDK workflow owns the fan pick, the coach’s pick, the next expected match minute, seen event IDs, the counts and the outcome. The browser can disappear and rejoin by workflow ID.
@@ -53,7 +91,7 @@ For questions after the demo try **Ask coach** and “What could Southgate do to
 | Model times out, is absent or answers with invalid JSON | The local topic guide provides a bounded answer. The match and its scoring proceed independently. |
 | A session has no 360 snapshot for an event | The pitch still shows the recorded pass endpoints. The app draws no invented tracking dots. |
 
-The connection control gates this tab’s API requests. It leaves Wi-Fi and the local service running. The crash control actually stops the dedicated process. Six match minutes are compressed into seconds. A disconnected device cannot receive new live match information. This demonstration uses a historical fixture.
+The connection control gates this tab’s API requests. It leaves Wi-Fi and the local service running. The crash control actually stops the dedicated process. Six match minutes are compressed into seconds. A disconnected device cannot receive new live match information. The replay demonstration uses historical fixtures. Your personal notes and unsent choices depend on browser storage. At the ground and Practice work locally. Matchday can display saved recordings while the backend is down. Pending predictions wait for a connection and an open page to settle.
 
 ## Workflows and APIs
 
@@ -62,9 +100,12 @@ The connection control gates this tab’s API requests. It leaves Wi-Fi and the 
 | `POST /api/start` | Starts or rejoins a single **MatchCoach** by fan request ID. The first accepted selection is locked. |
 | `GET /api/state` | Read the acknowledged match cursor, current board, last known worker and proof. A matching revision returns HTTP 204. The UI polls the driver without issuing a Temporal query for every repaint. |
 | `POST /api/lesson` | Starts **ReadTheRun** after the debrief. It waits up to two hours for the first valid choice. Only four actions are returned before the fan picks. The two closing actions and feedback follow a confirmed result. |
+| `POST /api/watch` | Starts **MatchWatch** with a unique browser request ID. A memo fingerprint rejects conflicting choices. The five-second Temporal timer represents ten recorded match minutes. Only then does a read-only activity check the selected team's shots against the fixture. It gets up to three attempts within 20 seconds. |
+| `GET /api/watch?id=…` | Reads the run status and returns the pinned result and history URL. The client verifies the match, side, minute and choice before displaying it. |
+| `GET /api/capabilities` | Reports whether the server supports prediction checks. |
 | `POST /api/ask` | **CoachQuestion** uses a hash of the normalised question to reuse prior routing decisions within history retention. The optional local model runs inside an activity. A recent repeated question can therefore reuse the guide even after the model warms up. |
 
-**Ask coach** uses short authored answers grounded in the replay. A local Ollama service on 127.0.0.1:11434 with Qwen 3 8B installed can classify wording into a fixed topic list via `/api/chat`. Warm-up runs separately. The activity sets a 3.8-second request deadline and Temporal caps transient retries at two attempts. A rule can override a conflicting model choice. The UI only displays approved lesson text. Late-move hints work entirely in the browser.
+**Ask coach** computes player comparisons and timestamps in the browser from the confirmed reception data. Try “Compare Ruiz and Olmo in the zone before and after half-time”. For qualitative questions it uses short authored answers grounded in the replay. A local Ollama service on 127.0.0.1:11434 with Qwen 3 8B installed can classify wording into a fixed topic list via `/api/chat`. Warm-up runs separately. The activity sets a 3.8-second request deadline and Temporal caps transient retries at two attempts. A rule can override a conflicting model choice. The UI only displays approved lesson text. Late-move hints work entirely in the browser.
 
 The match needs no AI key, hosted service or network model. No model download is triggered. To disable the optional model run `OFFBALL_AI=off bash run.sh`. Free text sent to the service is stored in local Temporal history. Use football questions only. The coach adapts the next clue based on the first result and remembers the preferred depth on this device. There is no automatic model training.
 
@@ -74,11 +115,13 @@ The match needs no AI key, hosted service or network model. No model download is
 
 ```bash
 .venv/bin/python -m unittest discover -s tests -v
+# Optional client and offline cache tests with Node 22+
+node --test tests/*.test.cjs tests/test_client.js
 # With the service running and local histories retained
 .venv/bin/python tools/audit.py
 ```
 
-The suite includes 1,000 seeded delivery simulations with reordered and repeated minutes. Tests also cover event boundaries, missing and reordered minutes, idempotency, the HTTP handlers, the real fixture and a synthetic history through Temporal’s SDK Replayer. A separate live test runs during normal startup. It requires a newly started process ID, six minutes delivered offline, 16 signals, 674 unique events, one duplicate minute and one recorded debrief. A successful test saves local evidence in `.state/check.json`. Check `.state/app.log` and `.state/temporal.log` on failure.
+The suite includes 1,000 seeded delivery simulations with reordered and repeated minutes. Tests also cover event boundaries, missing and reordered minutes, idempotency, the HTTP handlers, the real fixture and a synthetic history through Temporal’s SDK Replayer. A separate live test runs during normal startup. It requires a newly started process ID, six match minutes accepted while the worker is down, 16 signals, 674 unique events, one duplicate minute and one recorded debrief. A successful test saves local evidence in `.state/check.json`. Check `.state/app.log` and `.state/temporal.log` on failure.
 
 The optional `.venv/bin/python tools/film.py` export is an offline rehearsal of the football only. It has no Temporal connection. Use the normal server for judging.
 
@@ -86,7 +129,7 @@ The optional `.venv/bin/python tools/film.py` export is an offline rehearsal of 
 
 An authored coaching read for the historical match backs Olmo based on the midfield reorganisation described in [UEFA’s technical analysis](https://www.uefa.com/uefaeuro/history/news/028f-1b61d5b4684d-b749da0e172a-1000--spain-2-1-england-uefa-euro-2024-final-analysis/). This is a teaching replay. It makes no claim to have forecast the original match.
 
-The scoring rule is specific to this app. Count completed Spain passes to Olmo, Ruiz or Morata whose endpoint is in the attacking half and middle 50% of the pitch width, including boundaries. In StatsBomb coordinates, x ≥ 60 and 20 ≤ y ≤ 60. Compare 30:00–44:59 with 45:00–59:59 on the match clock, excluding first-half added time. These are receptions in a zone, not official line-breaking passes or proof a player was unmarked.
+The scoring rule is specific to this app. Count completed Spain passes to Olmo, Ruiz or Morata whose endpoint is in the attacking half and middle 50% of the pitch width, including boundaries. In StatsBomb coordinates, x ≥ 60 and 20 ≤ y ≤ 60. Compare 30:00–44:59 with 45:00–59:59 on the match clock, excluding first-half added time. Zone counts alone cannot establish that a player was unmarked or that a pass broke a defensive line.
 
 | Player | Before | After |
 | --- | ---: | ---: |
@@ -107,4 +150,6 @@ The opening formations are illustrations. Event screens show recorded start and 
 
 ## Credits
 
-[StatsBomb Open Data](https://github.com/hudl/open-data) match 3943043. The setup script fetches the events and three-sixty files. Raw match files and local databases are excluded from the source. Follow the [data terms](https://github.com/hudl/open-data/blob/master/LICENSE.pdf) and keep the attribution and logo on shared analysis. StatsBomb logo from the [media pack](https://statsbomb.com/media-pack/) via [this asset mirror](https://github.com/AlexandreMorel/Football-Analytics/tree/main/assets). Inter and Geist Mono ship with their font licences. Temporal is used through its Python SDK and CLI.
+<img src="web/statsbomb.png" alt="StatsBomb" width="150">
+
+[StatsBomb Open Data](https://github.com/hudl/open-data) matches 3943043, 3942819 and 3942752. The setup script fetches the events and three-sixty files. Raw match files and local databases are excluded from the source. Follow the [data terms](https://github.com/hudl/open-data/blob/master/LICENSE.pdf) and keep the attribution and logo on shared analysis. StatsBomb logo from the [media pack](https://statsbomb.com/media-pack/) via [this asset mirror](https://github.com/AlexandreMorel/Football-Analytics/tree/main/assets). Inter and Geist Mono ship with their font licences. Temporal is used through its Python SDK and CLI.

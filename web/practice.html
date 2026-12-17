@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c0f12">
+<title>Practice · OFFBALL</title>
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="matchday.css">
+<link rel="stylesheet" href="practice.css">
+<script src="drills.js" defer></script>
+<script src="board.js" defer></script>
+<script src="analysis.js" defer></script>
+<script src="practice.js" defer></script>
+</head>
+<body class="practice">
+<header><div class="wrap navigation">
+  <div class="wordmark"><img src="mark.svg" width="37" alt="">OFFBALL</div>
+  <nav class="routes" aria-label="Views"><a href="/">Challenge</a><a href="/matchday.html">Matchday</a><a href="/ground.html">At the ground</a><a href="/practice.html" aria-current="page">Practice</a></nav>
+  <div class="tools"><button class="quiet" id="explain">How to play</button></div>
+</div></header>
+<main class="wrap">
+  <div class="training-top">
+    <div><div class="eyebrow" id="round">Quick practice</div><h1 id="gameTitle">Follow the passer</h1></div>
+    <div class="practice-score"><span id="score">0 / 0</span><small>Correct</small></div>
+  </div>
+  <div class="layout">
+    <section class="panel field">
+      <div class="bar"><h2 id="ballTeam">First half</h2><time id="stamp">00:00</time></div>
+      <div class="pitch" id="surface"></div>
+      <div class="lower">
+        <div class="legend"><span><b class="swatch" style="--sw:#c7fc70"></b>In possession</span><span><b class="swatch"></b>Opposition</span></div>
+        <div class="cue" id="caption"></div>
+      </div>
+    </section>
+    <section class="panel side" id="drillPanel" aria-live="polite">
+      <h2>Loading the moves…</h2>
+      <p>If this is your first visit, prepare the match files first.</p>
+    </section>
+  </div>
+  <footer><span id="localStatus">Practice on this device</span><img id="sb" src="statsbomb.png" alt="StatsBomb"><span class="footright">StatsBomb Open Data</span></footer>
+</main>
+<dialog id="how"><div class="modalhead"><h2>Follow the passer</h2><button class="quiet" id="exit" aria-label="Close">×</button></div>
+<p>The hollow circle marks where the first pass started. The dashed line shows where it went. The lime ring marks the ball at the next pass. Both teams attack to the right in this view.</p>
+<p>Choose whether the original passer got it back. The solid arrow reveals what happened. Look for the pattern and compare it with the pass played.</p>
+<p>Every move uses two completed open-play passes from the same first-half possession, at most five seconds apart. The deck mixes return passes and alternatives for practice. Its scores don’t estimate how often returns happen in a match.</p>
+<p>The dots are players visible to the camera when the second pass starts. The darker area is outside the picture. The arrows show recorded endpoints. No continuous player tracking is implied.</p>
+<p>Gold rings mark opponents visible at release whose position along the pitch was between the ball and the pass endpoint. They may be far from the passing lane. A ring alone cannot tell us whether a defender was beaten.</p>
+<p id="historyInfo"></p>
+</dialog>
+</body>
+</html>

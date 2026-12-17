@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c0f12">
+<title>At the ground · OFFBALL</title>
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="matchday.css">
+<link rel="stylesheet" href="practice.css">
+<link rel="stylesheet" href="ground.css">
+<script src="board.js" defer></script>
+<script src="ground.js" defer></script>
+</head>
+<body class="ground">
+<header><div class="wrap navigation">
+ <div class="wordmark"><img src="mark.svg" width="37" alt="">OFFBALL</div>
+ <nav class="routes" aria-label="Views"><a href="/">Challenge</a><a href="/matchday.html">Matchday</a><a href="/ground.html" aria-current="page">At the ground</a><a href="/practice.html">Practice</a></nav>
+ <div class="tools"><button class="chip" id="openNotes">My reads <span id="total">0</span></button></div>
+</div></header>
+<main class="wrap">
+ <div class="groundHead"><div class="eyebrow">Any match · No feed needed</div><button class="link" id="topics">Change focus</button></div>
+ <div class="layout">
+  <section class="panel field">
+   <div class="bar"><h2 id="topic">Follow the passer</h2><span class="smallcaps">Illustration</span></div>
+   <div class="pitch"><svg id="pitch" viewBox="0 0 900 550" role="img"></svg></div>
+   <div class="lower">
+    <div class="legend"><span><b class="swatch" style="--sw:#f0404c"></b>Your side</span><span><b class="swatch"></b>Opponents</span><span><b class="runKey"></b>Possible run</span></div>
+    <p id="clue"></p>
+   </div>
+  </section>
+  <section class="panel side" id="groundCoach" aria-live="polite"></section>
+ </div>
+ <footer><span id="saved">Your observations stay on this device</span><span class="footright">From the stands · OFFBALL</span></footer>
+</main>
+<dialog id="notes"><div class="modalhead"><h2>My reads</h2><button class="quiet" id="closeNotes" aria-label="Close">×</button></div>
+ <div id="list"></div><button class="secondary" id="newGame">Start another match</button>
+</dialog>
+</body></html>

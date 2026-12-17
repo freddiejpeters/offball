@@ -15,7 +15,7 @@ const guide={
  unknown:['Stay with this match','I can explain the half-time change, the press and the players in this move.','Try “Why is Ruiz deeper?” or “What could England change?”']
 };
 function localTopic(q){
- const words={injury:/fatigue|injur|hurt|tired|fitness|strain|exhaust/,zone:/zone|count|measur|shad|highlight/,goal:/score|goal|williams|yamal/,result:/won|winner|right|wrong|result|most|how many/,olmo:/olmo|number ten|#10|one.two|between the lines|pocket/,ruiz:/ruiz|fabi.n/,morata:/morata|striker/,press:/press|england|mark|defend|foden|close down|track the|shut down|screen the|pick up|deal with/,shape:/rodri|zubimendi|pivot|formation|midfield|chang|tactic|spain|half|shape/};
+ const words={injury:/fatigue|injur|hurt|tired|fitness|strain|exhaust/,zone:/zone|count|measur|shad|highlight/,goal:/score|goal|williams|yamal/,result:/won|winner|right|wrong|result|most|how many/,olmo:/olmo|number ten|#10|one.two|between the lines|pocket/,ruiz:/ruiz|fabi.n/,morata:/morata|striker/,press:/press|england|southgate|mark|defend|foden|close down|track the|shut down|screen the|pick up|deal with/,shape:/rodri|zubimendi|pivot|formation|midfield|chang|tactic|spain|half|shape/};
  return Object.keys(words).find(k=>words[k].test(q.toLowerCase()))||'unknown';
 }
 function pop(kind,title,body){
@@ -33,7 +33,7 @@ function disconnectPrompt(){
 let responseTopic=null,answerSource,answerLink;
 function openCoach(){
  ++askSeq; if(playing){stopFilm();board()}
- const suggestions=lessonMode?['Give me a hint','Why a low cross?','Can England stop it?']:['Why did Ruiz drop deeper?','What could Southgate do to stop this?','Was it fatigue?',done()?'Why did Olmo lead?':'What counts?'];
+ const suggestions=lessonMode?['Give me a hint','Why a low cross?','Can England stop it?']:['Why did Ruiz drop deeper?','What could Southgate do to stop this?','Was it fatigue?',done()?'Compare Ruiz and Olmo in the zone before and after half-time':'What counts?'];
  pop('ask','Ask the coach',`<div id="answer"><p>${lessonMode?'Ask about the run, the cross or how England could stop it.':'Ask about Spain’s shape, a player or how England could respond.'}</p></div>
  <div class="chips">${suggestions.map(q=>`<button data-query="${q}">${q}</button>`).join('')}</div>
  <form id="question"><input id="askText" placeholder="Ask about this match" aria-label="Question about this match" autocomplete="off" maxlength="180" required><button aria-label="Send question">${ic('right')}</button></form>
@@ -57,7 +57,7 @@ function answer(topic,source,busy=false,href=''){
   title='How Williams scored';short='Yamal drew attention on Spain’s right and found Williams arriving from the other side.';
   detail='Watch Williams on the left as the ball goes to Carvajal. He keeps his width before attacking the gap.';
  }
- if(lessonMode&&topic==='run'&&lessonData.result){
+ if(lessonMode&&topic==='run'&&lessonData.result&&index===lessonData.frames.length-1){
   title='The passer became the runner';short='At 85:53 Oyarzabal played wide. At 85:56 he scored from Cucurella’s return ball.';
   detail='The pass made the defender look outside. The run attacked the space inside.';
  }
@@ -69,11 +69,37 @@ function answer(topic,source,busy=false,href=''){
  ${done()&&session().result.receptions&&['zone','ruiz'].includes(topic)?'<button data-act="askmap" class="link">Pass map →</button>':''}
  ${href?'<a href="'+href+'" target="_blank" rel="noopener" class="minitext">Trace ↗</a>':''}</div>`;
 }
+function calculatedAnswer(result) {
+ const box = $('answer');
+ if (!box || showing !== 'ask') return;
+ const rows = result.rows || [];
+ const data = rows.map(r => '<div><span>'+r.name+'</span><b>'+
+   (r.from === undefined ? '' : r.from+' → ')+r.n+'</b></div>').join('');
+ box.innerHTML = '<div class="eyebrow">'+(rows.length?'Match data · Receptions':'Coach')+'</div>'+
+   '<h2>'+result.title+'</h2><p>'+result.short+'</p>'+
+   (data?'<div class="answer-facts">'+data+'</div>':'')+
+   (result.caption?'<span class="minitext">'+result.caption+'</span>':'')+
+   (result.detail?'<details><summary>Check the timestamps</summary><p class="numbers"></p></details>':'')+
+   (result.area?'<button class="link" id="answerMap">Show pass map →</button>':'');
+ if (result.detail) box.querySelector('.numbers').textContent = result.detail;
+ if (result.area) $('answerMap').onclick = () => {
+   if (vault.get('lesson')?.pending) return;
+   $('modal').close();
+   if (lessonMode) backToMatch();
+   receptionMap(result.area, rows.length===1?rows[0].name:'');
+ };
+}
+
 async function queryCoach(q){
  if(!q||showing!=='ask')return;
  const id=++askSeq;
  $('askText').value=q;
  const topic=localTopic(q);
+ if(!lessonMode && state && typeof MatchReads!=='undefined'){
+   const beforePoints=state.beforePoints||(typeof openingPoints==='undefined'?null:openingPoints);
+   const measured=MatchReads.answer(q,{...state,beforePoints});
+   if(measured){calculatedAnswer(measured);return}
+ }
  if(lessonMode&&topic!=='injury'){
    const idea=/stop|england|defen|mark|southgate|press/i.test(q)?'stop':/cross|wide|low|cucurella/i.test(q)?'cross':/hint|run|finish|score|goal|winner|oyarzabal|return|pass|who|why|next/i.test(q)?'run':'';
    if(idea){answer(idea,'lesson');return}
@@ -82,13 +108,14 @@ async function queryCoach(q){
  answer(topic,'guide',true);
  try{
   const r=await request('/api/ask',{text:q});
-  if(id===askSeq)answer(r.topic,r.source,false,r.url);
+  if(id===askSeq)answer(r.source==='guide'&&r.topic==='unknown'?topic:r.topic,r.source,false,r.url);
  }catch{if(id===askSeq)answer(topic,'guide')}
 }
 function drawLesson(){
  const s=session(),data=lessonData,solved=data?.result;
  if(!s||!data)return;
  const shots=data.frames;
+ vault.set('lessonFrame',index);
  const e=shots[index]||shots.at(-1);
  $('phase').textContent='The next read';$('home').textContent=+(e.t>=5156)+1;$('away').textContent='1';$('clock').textContent=time(e.t);
  $('boardLabel').textContent='Watch the runner';
@@ -99,7 +126,7 @@ function drawLesson(){
  <div class="framebar">${shots.map((a,i)=>`<button class="${i<=index?'lit':''}" aria-label="Action ${i+1}" data-frame="${i}"></button>`).join('')}</div><span class="smallcaps">${time(e.t)}</span></div><div class="cue">${subtitles[index]}</div>`;
  const rec=vault.get('lesson');
  const pendingPick=rec?.id===key&&rec.pending&&rec.pick;
- const revealing=solved&&playing&&index<shots.length-1;
+ const revealing=solved&&index<shots.length-1;
  $('coach').innerHTML=!solved?eye('Second read · 85:53')+`<h1>Who attacks the gap?</h1><p>${s.result.fanRight?'It’s 1–1. This time the ball goes left. Look at the space between the centre-backs.':'Try one change. Follow the passer for two more steps after he releases it.'} Who receives Cucurella’s next ball?</p><div class="list">${['Olmo','Oyarzabal','Ruiz'].map(n=>`<button class="pick ${n===pendingPick?'selected':''}" data-read="${n}" ${pendingPick?'disabled':''}>${shirt(no[n])}<span class="name"><strong>${n}</strong></span>${ic('right')}</button>`).join('')}</div>
  <p class="minitext">${pendingPick?'Pick saved. Waiting for confirmation.':'Choose a player to reveal the move.'}</p><button class="secondary" data-act="back">Back to the first read</button>`:
  revealing?eye('Second read · '+time(e.t))+`<h1>Follow the runner.</h1><p>You chose ${solved.pick}. Watch the gap as the ball goes wide.</p><button class="secondary" data-frame="5">Show the finish</button>`:
@@ -111,33 +138,81 @@ function drawLesson(){
  <div class="row"><button class="link" data-act="back">First debrief</button><a href="${data.url}" rel="noopener" target="_blank" class="link">Decision history ↗</a></div>`;
  $('evidence').innerHTML='';
 }
+function restoreLesson(){
+ const saved=vault.get('lesson');
+ if(!done()||saved?.id!==key||!saved.data?.frames?.length||vault.get('lessonHidden'))return false;
+ stopFilm();lessonMode=true;lessonData=saved.data;
+ const position=vault.get('lessonFrame'),length=lessonData.frames.length;
+ index=Number.isInteger(position)&&position>=0&&position<length?position:Math.min(3,length-1);
+ drawLesson();
+ return true;
+}
+function lessonUnavailable(){
+ clearTimeout(lessonRetry);
+ vault.set('lesson',null);
+ vault.set('lessonFrame',null);
+ stopFilm();lessonMode=false;lessonData=null;lastKey='';draw();
+ flag('This follow-up is unavailable. Your first debrief is still here.');
+}
 async function startLesson(pick=null,restore=false){
  if(!done()||lessonBusy)return;
  const prior=vault.get('lesson');
- if(restore&&prior?.data){lessonData=prior.data;lessonMode=true;index=lessonData.frames.length-1;drawLesson();if(!prior.pending||paused)return}
  if(restore&&!prior?.pending)return;
+ if(!restore&&!pick){
+   vault.set('lessonHidden',null);
+   if(!prior?.pending&&restoreLesson())return;
+ }
+ clearTimeout(lessonRetry);
  stopFilm();
  const id=key;
- if(pick&&prior?.pending)pick=prior.pick;
+ if(prior?.id===id&&prior.pending)pick=prior.pick;
  const saved={id,pick:pick||null,pending:true,data:lessonData};
- const persisted=vault.set('lesson',saved);lessonBusy=true;
+ const persisted=vault.set('lesson',saved);
+ lessonBusy=true;
  if(lessonData&&pick)drawLesson();
- if(!lessonMode)$('coach').querySelector('[data-act="lesson"]')?.setAttribute('disabled','');
+ const btn=$('coach').querySelector('[data-act="lesson"]');
+ if(btn)btn.disabled=true;
  try{
   const data=await request('/api/lesson',{id,pick});
   if(!done()||key!==id)return;
-  lessonData=data;lessonMode=true;index=data.frames.length-1;
-  vault.set('lesson',{id,pick:pick||null,data,pending:false});
-  network();drawLesson();
-  if(data.result&&pick&&!restore&&!reduced){index=3;startFilm()}
- }catch{
-  if(id===key){
-   flag(persisted?'Follow-up saved. Reconnect to finish the move.':'Keep this tab open. Reconnect to finish the move.');
-   if(!paused)setTimeout(()=>{if(key===id&&vault.get('lesson')?.pending)startLesson(pick,true)},2500);
+  if(!data?.frames?.length||(pick&&!data.result))throw Error('Unconfirmed follow-up');
+  const reveal=!!data.result;
+  stopFilm();
+  lessonData=data;lessonMode=true;
+  index=reveal?Math.max(0,data.frames.length-3):data.frames.length-1;
+  vault.set('lessonFrame',index);vault.set('lessonHidden',null);
+  vault.set('lesson',{id,pick:data.result?.pick||null,data,pending:false});
+  failed=0;network();
+  if(reveal&&pick&&!reduced&&!paused&&!document.hidden)startFilm();
+  else drawLesson();
+ }catch(error){
+  if(id!==key)return;
+  if(error.retryable===false){
+   lessonUnavailable();
+   return;
   }
- }finally{lessonBusy=false;$('coach').querySelector('[data-act="lesson"]')?.removeAttribute('disabled')}
+  if(!paused)failed++;
+  network();
+  flag(persisted?'Follow-up saved. Reconnect to finish the move.':'Keep this tab open. Reconnect to finish the move.');
+  if(!paused){
+   const delay=Math.min(8000,800*2**Math.min(failed,4));
+   lessonRetry=setTimeout(()=>{
+    if(key===id&&vault.get('lesson')?.pending&&!paused)startLesson(pick,true);
+   },delay);
+  }
+ }finally{
+  lessonBusy=false;
+  if(btn)btn.disabled=false;
+ }
 }
-function backToMatch(){if(lessonMode&&(lessonBusy||vault.get('lesson')?.pending)){flag('Reconnect to confirm your saved decision first.');return}stopFilm();lessonMode=false;lastKey='';if(!vault.get('lesson')?.pending)vault.set('lesson',null);draw()}
+function backToMatch(){
+ if(lessonMode&&(lessonBusy||vault.get('lesson')?.pending)){
+  flag('Reconnect to confirm your saved decision first.');return;
+ }
+ stopFilm();
+ if(lessonMode)vault.set('lessonHidden',true);
+ lessonMode=false;lastKey='';draw();
+}
 document.addEventListener('click',e=>{
  const button=e.target.closest('button');if(!button)return;
  const {act,query,read}=button.dataset;

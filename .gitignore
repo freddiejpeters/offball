@@ -6,3 +6,17 @@ data/*
 .DS_Store
 *.log
 .env*
+
+# Derived locally from licensed data
+web/drills.js
+web/drills.tmp
+*.db*
+*.zip
+*.pem
+*.key
+*.html.part
+web/fixtures.js
+web/fixtures.tmp
+
+web/opening.js
+web/opening.tmp

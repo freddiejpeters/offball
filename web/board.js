@@ -24,9 +24,10 @@ function turf(zone=true){
  ${zone?'<rect x="450" y="150.5" width="419" height="249" fill="#d3fd5630" stroke="#d0fc6a" stroke-dasharray="8 7" stroke-width="2.2" rx="3"/><rect x="450" y="150.5" width="419" height="249" fill="url(#cut)"/>':''}`;
 }
 function label(x,y,str,hot=false){
- const w=str.length*9.4+24;
- x=Math.max(w/2+6,Math.min(894-w/2,x)); y=Math.min(530,y);
- return `<g transform="translate(${x},${y})"><rect x="${-w/2}" y="-14" width="${w}" height="28" fill="${hot?lime:'#0d231dee'}" rx="7"/><text y="6" font-size="17" fill="${hot?ink:'white'}" text-anchor="middle" font-weight="660">${str}</text></g>`;
+ const scale=window.innerWidth<=620?1.48:1.08;
+ const w=(str.length*9.4+24)*scale;
+ x=Math.max(w/2+6,Math.min(894-w/2,x)); y=Math.max(23,Math.min(527,y));
+ return `<g transform="translate(${x},${y}) scale(${scale})"><rect x="${-w/(2*scale)}" y="-14" width="${w/scale}" height="28" fill="${hot?lime:'#0d231dee'}" rx="7"/><text y="6" font-size="17" fill="${hot?ink:'white'}" text-anchor="middle" font-weight="660">${str}</text></g>`;
 }
 function marker(x,y,num,esp,hot=false,r=18){
  const fill=esp?'#f03143':'#fafbf8';
@@ -48,7 +49,7 @@ function drawShape(after,chosen){
   [624,70,17],[623,469,19],[706,327,7,'Morata']];
  let eng=[[823,275,1],[718,95,2],[748,216,5],[774,376,6],[715,451,3],
   [after?455:570,after?157:210,26],[after?491:566,after?320:351,4],[418,83,7],[after?414:386,after?281:265,11],[407,449,10],[274,272,9]];
- let art=turf()+`<g fill="${lime}" opacity=".1"><path d="M368 191L368 343L602 274Z"/></g>`;
+ let art=turf()+(after?`<g fill="${lime}" opacity=".1"><path d="M368 191L368 343L602 274Z"/></g>`:'');
  if(after) art+=`<path d="M368 191L368 343L602 274Z" fill="none" stroke="#c4fa59" stroke-width="2.5" opacity=".55" stroke-dasharray="6 6"/>`+line([511,201],[397,191])+line([514,344],[574,295]);
  else art+=`<path d="M325 275L513 203L516 342Z" fill="#c4fa5920" stroke="#c4fa59" stroke-width="2.5" stroke-dasharray="6 6"/>`;
  for(const [x,y,n] of eng) art+=marker(x,y,n,false);
@@ -61,7 +62,15 @@ function drawShape(after,chosen){
  pitch.innerHTML=art;
  pitch.setAttribute('aria-label',`Illustration of Spain attacking right. ${after?'Ruiz sits deeper alongside Zubimendi.':'Rodri at the base of midfield.'} ${chosen||'No player'} highlighted. The shaded area is the middle half of the pitch width in England’s half.`);
 }
-function drawFrame(e){
+function drawFrame(e,number=no[e.who]||'',teamName='Spain'){
+ const colour={Spain:'#ee354a',England:'#f7f7f7',Netherlands:'#ffa83e',France:'#4084ff'}[teamName]||'#ee354a';
+ const dark=teamName==='England'||teamName==='Netherlands';
+ function player(x,y,n,ours,hot,r){
+   const piece=marker(x,y,n,ours,hot,r);
+   if(teamName==='Spain')return piece;
+   if(!ours)return piece.replace('#fafbf8','#eb4f62').replace('#192720','white');
+   return piece.replace('#f03143',colour).replace('#ff9297','#f8ffef').replace('fill="white"','fill="'+(dark?'#192720':'white')+'"');
+ }
  const a=xy(e.pos), b=xy(e.end);
  let art=turf(false);
  if(e.area){
@@ -69,15 +78,15 @@ function drawFrame(e){
   art+=`<path d="M0 0H900V550H0Z M${points.join(' L')}Z" fill="#07151285" fill-rule="evenodd"/><polygon points="${points.join(' ')}" fill="none" stroke="#e7ffe980" stroke-dasharray="7 7" stroke-width="2"/>`;
  }
  for(const [px,py,team,actor,gk] of e.dots||[]){
-   if(!actor)art+=marker(...xy([px,py]),gk?'G':'',team,false,13);
+   if(!actor)art+=player(...xy([px,py]),gk?'G':'',team,false,13);
  }
- art+=line(a,b,true)+marker(...a,no[e.who]||'',true,true,19);
+ art+=line(a,b,true)+player(...a,number,true,true,19);
  const actorDy=a[1]>450?-46:a[1]<80?46:b[1]>a[1]?-46:46;
  art+=label(a[0],a[1]+actorDy,e.who,true);
  art+=`<circle cx="${b[0]}" cy="${b[1]}" r="9" stroke="${lime}" stroke-width="3" fill="#102415"/>`;
  art+=label(b[0],b[1]+(b[1]>470?-34:b[1]<60?34:actorDy>0?-34:34),e.to||outcome(e));
  pitch.innerHTML=art;
- pitch.setAttribute('aria-label',`${time(e.t)} · ${e.who} ${e.to?'passes to '+e.to:outcome(e)}. ${e.dots?'Recorded snapshot':'Pass coordinates only'}.`);
+ pitch.setAttribute('aria-label',`${time(e.t)} · ${e.who} ${e.to?'passes to '+e.to:outcome(e)}. ${e.dots?'Recorded snapshot':'Action coordinates only'}.`);
 }
 
 // Only replayed endpoints from the completed workflow are available here.
