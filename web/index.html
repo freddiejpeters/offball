@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c0f12">
+<title>OFFBALL — Spain v England</title>
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="style.css">
+<script src="proof.js" defer></script>
+<script src="board.js" defer></script>
+<script src="companion.js" defer></script>
+<script src="main.js" defer></script>
+</head>
+<body>
+<header><div class="wrap navigation">
+  <div class="wordmark"><img src="mark.svg" width="37" alt="">OFFBALL</div>
+  <div class="tools">
+    <button class="ask" id="ask"><i data-icon="coach"></i>Ask coach</button>
+    <button id="guide" class="quiet" aria-label="Replay guide"><i data-icon="help"></i><span>How to play</span></button>
+    <button id="audio" class="quiet" aria-label="Listen to coach" title="Listen to coach"><i data-icon="audio"></i></button>
+    <button id="link" class="quiet" aria-label="Test connection loss" title="Test connection loss"><i data-icon="wifi"></i></button>
+    <button id="status" class="chip"><b class="led"></b><span id="statusText">Connecting</span><i data-icon="down"></i></button>
+  </div>
+</div></header>
+<div id="warning" hidden role="status"></div>
+<main class="wrap">
+<section class="match" aria-label="Match scoreboard">
+  <div class="meta"><div class="eyebrow"><i data-icon="trophy"></i>EURO 2024 FINAL</div><span>Berlin &nbsp;·&nbsp; 14 July 2024</span></div>
+  <div class="score"><strong>Spain</strong><div class="flag esp"></div>
+    <div class="goals"><b id="home">0</b><em>–</em><b id="away">0</b></div>
+    <div class="flag eng"></div><strong>England</strong></div>
+  <div class="clock"><span id="phase">Half-time</span><time id="clock">45:00</time></div>
+</section>
+<div class="layout">
+  <section class="panel field">
+    <div class="bar"><h2><i data-icon="pitch"></i><span id="boardLabel">Tactical board</span></h2>
+      <div id="mode" class="seg"><button data-view="before">First half</button><button data-view="after" class="sel">Second half</button></div>
+    </div>
+    <div class="pitch"><svg id="pitch" viewBox="0 0 900 550" role="img" aria-label="Tactical illustration. Spain attack to the right."></svg></div>
+    <div class="lower" id="lower"></div>
+  </section>
+  <section id="coach" class="panel side" aria-label="Coaching companion">
+   <span class="eyebrow">Match coach</span><h1>Reading the match…</h1>
+  </section>
+</div>
+<section id="evidence" aria-live="polite"></section>
+<footer><button class="source" id="source">Match replay &nbsp;·&nbsp; Data by StatsBomb <i data-icon="info"></i></button><img id="sb" src="statsbomb.png" alt="StatsBomb"><span class="footright">Powered by <b>Temporal</b></span></footer>
+</main>
+<dialog id="modal"><div class="modalhead"><h2 id="title"></h2><button id="close" class="quiet" aria-label="Close"><i data-icon="x"></i></button></div>
+<div id="content"></div></dialog>
+</body></html>

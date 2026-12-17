@@ -1,0 +1,306 @@
+'use strict';
+const $=id=>document.getElementById(id);
+const icons={wifi:'M2 8q10-9 20 0M5 12q7-6 14 0M8.5 16q3.5-3 7 0M12 20h.01',off:'M2 2l20 20M2 8q1-1 3-2M9 4q7-1 13 4M5 12q3-3 5-2M16 10q1 0 3 2M8 16q4-3 7 0M12 20h.01',audio:'M3 9v6h4l5 4V5L7 9H3z M16 8q4 4 0 8M19 5q7 7 0 14',help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M9 9a3 3 0 1 1 4.5 2.6Q12 12 12 14M12 17h.01',down:'m6 9 6 6 6-6',x:'M6 6l12 12M18 6 6 18',trophy:'M7 3h10v6a5 5 0 0 1-10 0V3M7 5H3q0 6 4 6M17 5h4q0 6-4 6M12 14v6m-4 1h8',pitch:'M2 4h20v16H2zM12 4v16M2 9h3v6H2m20-6h-3v6h3M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v5m0-9v.3',coach:'M3 10v4m4-8v12m5-16v20m5-15v10m4-8v6',right:'M4 12h16m-6-6 6 6-6 6',switch:'M3 8h17l-4-4M21 16H4l4 4',bolt:'M14 2 3 14h8l-1 8 11-13h-8z',check:'m5 12 5 5L20 6',shield:'M12 2 3 6v5q0 7 9 11 9-4 9-11V6zM8 12l3 3 5-6',play:'M7 4v16l13-8z',pause:'M8 5v14M16 5v14',prev:'M6 5v14m13-14v14L8 12z',next:'M18 5v14M5 5v14l11-7z',again:'M4 5v6h6 M4 11a8.5 8.5 0 1 1 1.5 6',external:'M6 18 18 6M7 6h11v11',eye:'M2 12q10-16 20 0-10 16-20 0M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0'};
+const ic=(id,w=18)=>`<i aria-hidden="true"><svg width="${w}" height="${w}" viewBox="0 0 24 24"><path d="${icons[id]}" fill="${id==='play'?'currentColor':'none'}" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/></svg></i>`;
+document.querySelectorAll('[data-icon]').forEach(x=>x.outerHTML=ic(x.dataset.icon,x.dataset.icon==='down'?14:18));
+const sec=n=>String(n).padStart(2,'0');
+const time=n=>sec(Math.floor(n/60))+':'+sec(n%60);
+const outcome=e=>({Goal:'Goal',Blocked:'Blocked','Off T':'Wide',Wayward:'Wide'}[e.outcome]||'Shot');
+const shirt=n=>`<svg class="jersey" viewBox="0 0 40 38" aria-hidden="true"><path d="M13 3 4 7 1 16l7 3 2-3v19h20V16l2 3 7-3-3-9-9-4q-7 8-14 0Z" fill="#de3043" stroke="#f76067" stroke-width="1.2"/><path d="m3 16 5 2m24 0 5-2M13 3q7 9 14 0" stroke="#ffbe69" stroke-width="2" fill="none"/><text x="20" y="26" font-size="14" text-anchor="middle" font-weight="800" fill="#fff">${n}</text></svg>`;
+const display={Olmo:'Olmo can stay high. If England chase the two deeper midfielders, look for him behind them.',Ruiz:'Ruiz has been Spain’s main outlet. Can he keep getting forward from his deeper role?',Morata:'Morata can drop towards midfield for a pass. Watch whether a centre-back follows him.'};
+let state,chosen='',chaos=true,after=true,mode='',index=0,playing=false,interval,showing='',speech=false,latest='',waiting=false,failed=0,lastKey='',version=0;
+const sessionKey='offball.v1';
+function saved(){try{return localStorage.getItem(sessionKey)||''}catch{return ''}}
+function remember(key){try{if(key)localStorage.setItem(sessionKey,key);else localStorage.removeItem(sessionKey)}catch{}}
+let key=saved();
+const session=()=>state?.session;
+const done=()=>session()?.phase==='done';
+function flag(msg=''){$('warning').textContent=msg;$('warning').hidden=!msg}
+function status(){
+ const healthy=state?.pid&&!failed&&!paused;
+ $('status').style.setProperty('--led',healthy?'var(--mint)':'var(--amber)');
+ $('status').setAttribute('aria-label',healthy?'Temporal history':paused||failed?'Last saved history':'Worker offline history');
+ $('statusText').textContent=paused||failed?'Last saved':healthy?'Temporal':'Worker offline';
+}
+function voice(msg,force=false){
+ if(!window.speechSynthesis||!speech||!msg||(!force&&msg===latest))return;
+ latest=msg; speechSynthesis.cancel();
+ const u=new SpeechSynthesisUtterance(msg);u.lang='en-GB';u.rate=1.03;
+ const local=speechSynthesis.getVoices().filter(v=>v.localService&&v.lang.startsWith('en'));
+ if(local.length)u.voice=local.find(v=>v.lang==='en-GB')||local[0];
+ u.onerror=()=>{speech=false;$('audio').innerHTML=ic('audio')};
+ u.onend=()=>{if(!speechSynthesis.speaking){speech=false;$('audio').innerHTML=ic('audio')}};
+ speechSynthesis.speak(u);
+}
+function narration(){return [...$('coach').querySelectorAll('h1,p')].slice(0,2).map(n=>n.textContent).join('. ')}
+$('audio').hidden=!window.speechSynthesis;
+$('audio').onclick=()=>{speech=!speech;$('audio').innerHTML=ic(speech?'pause':'audio');if(speech)voice(narration(),true);else speechSynthesis.cancel()};
+const eye=t=>`<div class="eyebrow">${ic('coach',20)}${t}</div>`;
+function choices(){
+ const list=['Ruiz','Olmo','Morata'].map(n=>`<button class="pick ${n===chosen?'selected':''}" data-pick="${n}" aria-pressed="${n===chosen}">${shirt(person[n][1])}<span class="name"><strong>${person[n][0]}</strong><small>${person[n][2]}</small></span><span class="prev">${state.base[n]}</span><span class="ring"></span></button>`).join('');
+ $('coach').innerHTML=eye('Coach’s call')+`<h1>Who finds space?</h1>
+ <p>Rodri’s off injured. Ruiz drops deeper. Who gets the most passes in the <b>shaded zone</b> in the next 15 minutes?</p>
+ <div class="choices"><div class="row smallcaps"><span>Your pick</span><span>Passes · 30′–45′</span></div><div class="list">${list}</div></div>
+ <div class="toggle"><button data-act="testinfo" class="link">${ic('bolt',16)}Worker crash test ${ic('info',14)}</button>
+ <button aria-label="Worker crash test" role="switch" data-act="chaos" aria-checked="${chaos}"><span class="switch"></span></button></div>
+ <button class="primary" data-act="start" ${waiting||!chosen?'disabled':''}>${!chosen?'Pick a player':waiting?'Locking your call…':'Lock in '+chosen+' '+ic('right',20)}</button>`;
+}
+function film(){
+ if(lessonMode)return lessonData.frames;
+ if(!done())return [];
+ if(mode==='goal')return state.clips.filter(e=>e.t>=2762&&e.t<=2769);
+ if(mode==='move')return state.clips.filter(e=>e.t>=2889&&e.t<=2899);
+ if(mode==='passes')return state.clips.filter(e=>session().result.hits.some(h=>h.id===e.id));
+ return [];
+}
+const lessons={
+ move:['Le Normand skips England’s midfield and finds Morata on the right.','Morata sets the ball back. Watch the space inside Carvajal.','There’s Olmo. Carvajal finds him in the middle, facing goal.','Olmo gives it to Williams. Keep your eyes on the passer.','Williams returns the pass. Olmo has moved into the box.','Olmo shoots wide. Two central receptions in four seconds created this chance.'],
+ goal:['Ruiz stays deep and releases Carvajal on the right.','Carvajal sends Yamal forward. Look across to the far side.','Yamal draws attention inside. Williams is now the outlet on the left.','Williams finishes across Pickford. Spain lead 1–0.']
+};
+function stopFilm(){clearTimeout(interval);playing=false}
+function startFilm(){
+ const all=film(); if(!all.length)return;
+ if(index>=all.length-1)index=0;
+ playing=true;board();
+ const tick=()=>{if(!playing)return;index++;if(index>=film().length-1)stopFilm();board();if(playing)interval=setTimeout(tick,2200)};
+ interval=setTimeout(tick,2200);
+}
+function board(){
+ if(lessonMode){drawLesson();return}
+ const s=session(),locked=!!s, clips=film(), e=clips[index];
+ const running=locked&&!done(), screen=running?(state.highlight||state.clips.at(-1)):e;
+ const label=running?'Match replay':e?'Event replay':window.innerWidth<=620?'Illustration':'Tactical board';
+ $('boardLabel').textContent=label;
+ $('mode').innerHTML=running?`<span class="smallcaps" style="padding:6px 9px">45′ → 60′</span>`:done()?
+ [['move','Olmo'],['goal','Goal'],['passes','Passes']].map(([k,n])=>`<button data-film="${k}" class="${mode===k?'sel':''}">${n}</button>`).join(''):
+ `<button data-view="before" class="${!after?'sel':''}" aria-pressed="${!after}">First half</button><button data-view="after" class="${after?'sel':''}" aria-pressed="${after}">Second half</button>`;
+ if(screen)drawFrame(screen);else drawShape(after,chosen);
+ let text='';
+ if(!locked){
+   text=`<div class="row"><div class="legend"><span><b class="swatch" style="--sw:#f0404c"></b>Spain</span><span><b class="swatch"></b>England</span><span><b class="zone"></b>Target zone</span></div><span class="smallcaps">Illustration</span></div>
+   <div class="cue"><button data-act="flip" aria-label="Compare formations">${ic('switch')}</button><span>${after?(display[chosen]||'Watch the space Ruiz leaves. Tap a named player to follow his role.'):'Rodri sits behind Ruiz and Olmo. England can match all three midfielders one for one.'}</span></div>`;
+ }else if(running){
+   text=`<div class="ticker">45′ <div class="track"><b style="width:${100*s.sent/15}%"></b></div>60′</div>
+   <div class="row"><div class="cue"><span>${screen?time(screen.t)+' &nbsp; '+screen.who+(screen.to?' → '+screen.to:' · '+outcome(screen)):'Waiting for the first key action'}</span></div><span class="smallcaps">${state.read} events</span></div>`;
+ }else if(e){
+   const say=lessons[mode]?.[index]||e.who+' finds '+e.to+' inside the target zone.';
+   text=`<div class="row"><div class="actions"><button class="step" data-act="prev" aria-label="Previous event">${ic('prev',15)}</button><button data-act="play" aria-label="${playing?'Pause':'Play'} replay" class="step main">${ic(playing?'pause':'play',17)}</button><button class="step" data-act="next" aria-label="Next event">${ic('next',15)}</button></div>
+    <div class="framebar">${clips.map((a,i)=>`<button aria-label="Event ${i+1} at ${time(a.t)}" data-frame="${i}" class="${i<=index?'lit':''}"></button>`).join('')}</div><span class="smallcaps">${time(e.t)}</span></div>
+   <div class="row"><div class="cue"><span>${say}</span></div><button data-act="source" aria-label="About these event snapshots" class="link">${ic('info',17)}</button></div>`;
+ }
+ $('lower').innerHTML=text;
+}
+function underway(s){
+ const down=!state.pid&&s.killed;
+ const headline=s.problem?'Reconnecting…':down?'Coach offline.':s.after?'Back in play.':s.phase==='checking'?'Checking the call…':'Watch the gap.';
+ const reason=down?'The worker has stopped. The match feed is still sending events to Temporal.':s.after?'A new worker has picked up the same call. It will count each event just once.':'If England press Ruiz and Zubimendi, Olmo can find room behind them. Follow him when Spain play out.';
+ $('coach').innerHTML=eye('Call locked · 45:00')+`<h1>${headline}</h1><p>${reason}</p>
+ <div class="block"><div class="row"><b>Your pick</b><b>Coach’s pick</b></div><div class="row item"><div class="row">${shirt(person[s.pick][1])}<b>${s.pick}</b><span class="smallcaps" style="margin:auto">/</span><b>Olmo</b>${shirt(10)}</div></div>
+ <div class="item"><div class="blockhead"><span class="${down?'amber':''}">${down?'Worker stopped':state.pid?'Worker '+state.pid:'Starting worker'}</span><span class="smallcaps">${s.sent}/15 MIN</span></div>
+ <div class="track"><b style="width:${s.sent*100/15}%"></b></div>
+ <p>${down?s.down+' match minute'+(s.down===1?'':'s')+' accepted while offline.':s.phase==='checking'?'Comparing the debrief with Temporal history.':s.chaos&&!s.killed?'The worker will stop at 48′. The feed keeps going.':'Checking completed passes into the zone.'}</p></div></div>
+ <button data-act="proof" class="secondary">${ic('eye')}View workflow</button>`;
+}
+function result(s){
+ const r=s.result,win=r.winner;
+ let title=r.fanRight?'You read it.':win==='Olmo'?'Olmo found it.':win?win+' led.':'A split decision.';
+ const hint={Ruiz:'Ruiz went from six receptions to one after dropping deeper.',Morata:'Morata got three, but Olmo found the space behind him.',Olmo:'Olmo doubled his count from two to four.'};
+ let summary=win==='Olmo'?hint[s.pick]+' <b>Watch Olmo pass and move.</b> He gets it back in the box and shoots wide.':'See how the movement changed the next pass.';
+ const compare=r.receptions?.length?'<button class="showMap" data-act="map">Pass map '+ic('right',14)+'</button>':'<span>45′–60′</span>';
+ const rows=Object.keys(r.counts).sort((a,b)=>r.counts[b]-r.counts[a]).map(n=>`<div class="res ${n===win?'top':''}">${shirt(person[n][1])}<div class="name"><div class="row"><strong>${n}</strong><small>${[n===s.pick?'You':'',n===s.coach?'Coach':''].filter(Boolean).join(' + ')}</small></div><div class="track"><b style="width:${100*r.counts[n]/Math.max(1,...Object.values(r.counts))}%"></b></div></div><span class="count">${r.counts[n]}</span></div>`).join('');
+ $('coach').innerHTML=eye('The debrief · 60:00')+`<h1>${title}</h1><p>${summary}</p><div class="block"><div class="row smallcaps"><span>Zone receptions</span>${compare}</div>${rows}</div>
+ <button class="primary" data-act="watch">${ic('play',16)}Watch the move</button>
+ ${state.build==='2'?'<button class="secondary follow" data-act="lesson">Test yourself at 85′ →</button>':''}
+ <div class="row"><button class="link" data-act="proof">${ic('shield',16)}View proof</button><button class="quiet" data-act="reset">${ic('again',16)}Play again</button></div>`;
+}
+function draw(){
+ status();
+
+ const s=session();
+ const hash=JSON.stringify([state.build,s?.id,s?.sent,s?.phase,state.pid,s?.problem,s?.logs.length]);
+ if(hash===lastKey)return;
+ lastKey=hash;
+ if(s){chosen=s.pick;chaos=s.chaos}
+ $('home').textContent=state.score[0];$('away').textContent=state.score[1];
+ $('phase').textContent=!s?'Half-time':done()?'Debrief':'Replay';
+ $('clock').textContent=time((45+(s?.sent||0))*60);
+ if(!s)choices();else if(!done())underway(s);else if(lessonMode){drawLesson();return}else{mode='move';index=0;result(s)}
+ board();
+ $('evidence').innerHTML=!s?'':`<div class="ledger ${!state.pid?'down':''}">${ic(done()?'shield':'bolt',24)}<div><strong>${done()?(s.down?'Recovered on the same workflow':'Workflow verified'):!state.pid?'Worker offline · match still running':'Temporal event history'}</strong><p>${done()?`${s.down?s.down+' match minutes offline · ':''}${s.proof.signals} signals · ${s.result.duplicates} duplicate${s.result.duplicates===1?'':'s'} ignored · 1 debrief`:s.logs.at(-1).detail}</p></div><button data-act="proof" class="link">View history ${ic('right',16)}</button></div>`;
+ if(showing==='proof')modal('proof',false);
+}
+function modal(type,open=true){
+ showing=type;
+ const s=session();
+ const tabs={
+ guide:['How to play',`<p><b>1. Spot the change.</b> Switch between the first and second half. Spain have lost Rodri. Where will England leave space?</p><p><b>2. Make your call.</b> Pick the player you expect to receive the most completed passes in the shaded area from 45:00 up to 60:00. The numbers beside their names are the previous 15 minutes, excluding stoppage time.</p><p><b>3. Watch it unfold.</b> We replay the real events in about 15 seconds. The coach’s pick is fixed before the feed starts. Review the move, the goal or every counted pass afterwards.</p><button class="primary" data-act="close">Got it</button>`],
+ source:['About this replay',`<p><b>Spain v England · EURO 2024 final</b><br>14 July 2024, Berlin. A historical replay using <a href="https://github.com/hudl/open-data" target="_blank" rel="noopener">StatsBomb Open Data</a> match 3943043. The clock advances in one-minute batches.</p><p>Opening formations are tactical illustrations based on <a href="https://www.uefa.com/uefaeuro/history/news/028f-1b61d5b4684d-b749da0e172a-1000--spain-2-1-england-uefa-euro-2024-final-analysis/" target="_blank" rel="noopener">UEFA’s technical review</a>. Olmo is a pre-written coaching hypothesis for this replay. The app calculates the result as the events arrive.</p>
+ <p>Each reception is a completed Spain pass to one of the three candidates ending in England’s half, inside the middle 50% of pitch width. A reception here can still happen under pressure.</p>
+ <p>Arrows join recorded start and end coordinates. Dots are players visible in a StatsBomb 360 snapshot. The dashed boundary marks camera coverage. Without a snapshot only the event is shown. The animated ball illustrates the pass direction.</p>`],
+ testinfo:['The worker crash test',`<p>When enabled, OFFBALL stops its own coach worker after three match minutes. The feed and local Temporal service keep running. The feed also sends one minute twice.</p><p>A new worker starts after six more minutes. The result is released only once the stored debrief and Temporal workflow agree. Open the Temporal button to inspect the history.</p><p>Only this demo’s worker is stopped. Turn the switch off for an uninterrupted replay.</p><button class="primary" data-act="close">Understood</button>`]
+ };
+ if(type==='proof'){
+ const l=s?.logs||[], r=s?.result;
+ tabs.proof=['Temporal history',`<div class="item"><div class="row"><b>${state?.pid?'Worker '+state.pid:'Worker offline'}</b><span class="smallcaps">LOCAL · SQLite</span></div><p>${s?.proof?`${s.proof.signals} signals · ${r.duplicates} duplicate${r.duplicates===1?'':'s'} ignored<br>${r.read} unique events · 1 saved debrief`:s?'Accepted signals stay in Temporal while the coach is offline.':'Lock in a player to create a new workflow. The local service keeps its history on this Mac.'}</p>${s?.run?`<span class="code">Run &nbsp;${s.run}</span>`:''}</div>
+ ${s?.after?`<p>Worker <b>${s.before}</b> stopped. Temporal accepted <b>${s.down} match minutes</b> before worker <b>${s.after}</b> resumed the call.</p>`:''}
+ ${s?.proof?proofCode(s):''}
+ ${l.length?`<div class="log">${[...l].reverse().map(x=>`<div><span>${x.kind}</span><small>${x.detail}</small></div>`).join('')}</div>`:''}
+ <a class="primary" target="_blank" rel="noopener" href="${state?.url||'http://127.0.0.1:8326'}">Open Temporal UI ${ic('external')}</a>`];
+ }
+ $('title').textContent=tabs[type][0];$('content').innerHTML=tabs[type][1];
+ if(open&&!$('modal').open)$('modal').showModal();
+ if(open)$('modal').scrollTop=0;
+}
+$('guide').onclick=()=>modal('guide');
+$('status').onclick=()=>modal('proof');
+$('source').onclick=()=>modal('source');
+$('close').onclick=()=>$('modal').close();
+$('modal').onclose=()=>showing='';
+$('modal').onclick=e=>{if(e.target===$('modal'))$('modal').close()};
+const tabMemory=new Map();
+const vault={
+ get(k){if(tabMemory.has(k))return tabMemory.get(k);try{return JSON.parse(localStorage.getItem('ob2.'+k)||'null')}catch{return null}},
+ set(k,v){try{if(v===null)localStorage.removeItem('ob2.'+k);else localStorage.setItem('ob2.'+k,JSON.stringify(v));tabMemory.delete(k);return true}catch{tabMemory.set(k,v);return false}}
+};
+let pending=vault.get('outbox'),paused=!!vault.get('paused'),timer,offlineReady=false,connected=false,restoring=false;
+let lessonMode=false,lessonData=null,lessonBusy=false,askSeq=0;
+const requests=new Set();
+if('serviceWorker' in navigator){
+ navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready)
+ .then(()=>{offlineReady=true;$('link').title='Offline files ready · test a lost connection'}).catch(()=>{offlineReady=false});
+}
+async function request(path,body){
+ if(paused)throw Error('Feed disconnected');
+ const ctr=new AbortController(),cancel=setTimeout(()=>ctr.abort(),path==='/api/ask'?6000:5500);
+ requests.add(ctr);
+ try{
+  const r=await fetch(path,{cache:'no-store',signal:ctr.signal,...(body?{method:'POST',headers:{'Content-Type':'application/json','X-Offball':'1'},body:JSON.stringify(body)}:{})});
+  if(!r.ok)throw Object.assign(new Error('HTTP '+r.status),{code:r.status});
+  return r.status===204?null:await r.json();
+ }finally{clearTimeout(cancel);requests.delete(ctr)}
+}
+function schedule(delay){clearTimeout(timer);if(!paused)timer=setTimeout(sync,delay)}
+function network(){
+ const offline=paused||failed>0;
+ $('link').classList.toggle('cut',offline);
+ $('link').innerHTML=ic(offline?'off':'wifi',17)+(offline?'<span>Reconnect</span>':'');
+ $('link').setAttribute('aria-label',offline?'Reconnect':'Test connection loss');
+ if(offline||pending){
+   flag(pending?(pending.persisted?'Pick saved on this device. ':'Pick waiting in this tab. ')+(paused?'Reconnect to submit.':'Waiting for confirmation…'):
+     (paused?'Feed paused on this device. ':'Connection lost. ')+(session()?'Showing the last saved minute.':'Tactical board available offline.'));
+ }else flag();
+ status();
+}
+function cache(s){
+ if(s?.session)vault.set('snapshot',s);
+ else if(s)vault.set('kickoff',s);
+}
+function accept(s){
+ failed=0;connected=true;waiting=false;
+ if(s){state=s;cache(s)}
+ if(!state)return;
+ if(session()){key=session().id;remember(key)}
+ network();draw();
+ if(!done())schedule(session()?520:15000);
+ const savedLesson=vault.get('lesson');
+ if(done()&&savedLesson?.id===key&&!lessonMode&&!restoring&&!lessonBusy)startLesson(savedLesson.pick,true);
+}
+function closedConnection(){
+ waiting=false;failed++;connected=false;network();
+ if(pending)queued();
+ if(!state&&!key){
+  state={base:{Ruiz:6,Olmo:2,Morata:2},session:null,score:[0,0]};
+  draw();
+ }
+ schedule(Math.min(8000,600*2**Math.min(4,failed-1)));
+}
+function queued(){
+ chosen=pending.pick;chaos=pending.chaos;after=true;
+ if(!state)state=vault.get('kickoff')||{base:{Ruiz:6,Olmo:2,Morata:2},session:null,score:[0,0]};
+ board();
+ $('coach').innerHTML=eye('Pending confirmation')+`<h1>${chosen} selected.</h1><p>${pending.persisted?'Your pick is stored on this device.':'Keep this tab open to retain your pick.'} The same request will be retried when you reconnect.</p><div class="item"><div class="row">${shirt(no[chosen])}<b>${person[chosen][0]}</b><span class="smallcaps">45′</span></div><p>No score will be shown until Temporal confirms the call.</p></div><button class="primary" data-act="resume">Reconnect & send ${ic('right')}</button>`;
+}
+async function sync(){
+ if(paused||waiting||lessonBusy)return;
+ clearTimeout(timer);
+ const round=++version;
+ try{
+  if(pending){
+   const {id,pick,chaos}=pending;
+   const response=await request('/api/start',{id,pick,chaos});
+   if(round!==version||response?.session?.id!==id)return;
+   pending=null;vault.set('outbox',null);lastKey='';accept(response);return;
+  }
+  const params=new URLSearchParams();
+  if(key)params.set('id',key);
+  if(state?.rev&&!failed&&(state?.session?.id||'')===key)params.set('rev',state.rev);
+  const r=await request('/api/state?'+params);
+  if(round===version)accept(r);
+ }catch(err){
+  if(round!==version)return;
+  if(err.code===404&&key&&!pending){key='';remember('');vault.set('snapshot',null);schedule(0);return}
+  if(err.code===409&&pending){
+   queued();flag('Another replay is in progress. Your pick will follow when it finishes.');schedule(1800);return;
+  }
+  closedConnection();
+ }
+}
+function begin(){
+ if(waiting||pending||session()||!chosen)return;
+ version++;clearTimeout(timer);
+ const id='offball-'+crypto.randomUUID().replaceAll('-','');
+ key=id;pending={id,pick:chosen,chaos};
+ pending.persisted=vault.set('outbox',{...pending,persisted:true});
+ remember(key);network();queued();
+ if(!paused)sync();
+}
+function resetMatch(){
+ stopFilm();version++;lastKey='';key='';remember('');after=true;mode='';chosen='';lessonMode=false;lessonData=null;
+ vault.set('lesson',null);vault.set('snapshot',null);
+ if(window.speechSynthesis)speechSynthesis.cancel();
+ state=vault.get('kickoff')||{base:state.base,session:null,score:[0,0],pid:state.pid,build:state.build};
+ draw();network();if(!paused)sync();window.scrollTo({top:0});
+}
+function reconnect(){
+ paused=false;vault.set('paused',null);failed=0;network();sync();
+ if(done()&&vault.get('lesson')?.id===key&&vault.get('lesson')?.pending)startLesson(vault.get('lesson').pick,true);
+}
+function cut(){
+ paused=true;version++;clearTimeout(timer);vault.set('paused',true);connected=false;
+ for(const request of requests)request.abort();
+ if(pending)queued();network();$('modal').close();
+}
+function boot(){
+ const snapshot=vault.get('snapshot'),home=vault.get('kickoff');
+ if(pending){state=home;key=pending.id;queued()}
+ else if(key&&snapshot?.session?.id===key){state=snapshot;draw()}
+ else if(home){state=home;draw()}
+ if(paused){network();const l=vault.get('lesson');if(l?.id===key&&done())startLesson(l.pick,true)}
+ else sync();
+}
+document.addEventListener('click',evt=>{
+ const player=evt.target.closest('[data-player]')?.dataset.player;
+ if(player&&person[player]&&!session()&&!pending){chosen=player;choices();board();return}
+ const b=evt.target.closest('button');if(!b||b.disabled)return;
+ const {pick,act,view,film:clip,frame}=b.dataset;
+ if(pick&&!session()&&!waiting&&!pending){chosen=pick;choices();board();document.querySelector('[data-pick="'+pick+'"]').focus({preventScroll:true});return}
+ if(view||act==='flip'){after=view?view==='after':!after;board();return}
+ if(clip){stopFilm();index=0;mode=clip;board();return}
+ if(frame!==undefined){stopFilm();index=+frame;board();return}
+ switch(act){
+ case 'close':$('modal').close();break;
+ case 'source':case 'proof':case 'testinfo':modal(act);break;
+ case 'chaos':if(!waiting){chaos=!chaos;b.setAttribute('aria-checked',chaos)}break;
+ case 'start':begin();break;
+ case 'map':receptionMap();$('pitch').scrollIntoView({block:'nearest',behavior:reduced?'instant':'smooth'});break;
+ case 'watch':stopFilm();mode='move';index=0;startFilm();$('pitch').scrollIntoView({block:'nearest',behavior:reduced?'instant':'smooth'});break;
+ case 'play':if(playing){stopFilm();board()}else startFilm();break;
+ case 'prev':case 'next':stopFilm();index=(index+(act==='next'?1:-1)+film().length)%film().length;board();break;
+ case 'reset':resetMatch();break;
+ }
+});
+$('link').onclick=disconnectPrompt;
+$('ask').onclick=openCoach;
+window.addEventListener('online',()=>{if(!paused)sync()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!paused&&!done())sync()});
+boot();
