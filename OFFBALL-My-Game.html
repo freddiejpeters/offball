@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f2">
+<title>OFFBALL · Understand the match</title>
+<style>
+*{box-sizing:border-box}
+:root{--bg:#f6f7f2;--ink:#142f26;--muted:#52675e;--green:#104433;--lime:#d0fb80;--line:#dfe5dc;--soft:#edf1ea;color-scheme:light}
+body{margin:0;color:var(--ink);background:var(--bg);font:16px/1.48 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{width:min(91%,1160px);margin-inline:auto}
+a,button{font:inherit;color:inherit;text-decoration:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button{border:0;cursor:pointer;background:none;padding:0;font-weight:600}
+button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:3px solid #158661;outline-offset:3px}
+button:active{transform:translateY(1px)}
+button svg{flex-shrink:0;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8}
+header{border-bottom:1px solid var(--line)}
+.nav,nav,.brand,.brand span,.tools,.nav button,.eyebrow,.q,.q i,.boardhead,.boardhead span,.boardhead button,.boardfoot,footer,.titleline,.decision,.row{display:flex;align-items:center}
+.nav{min-height:75px;gap:clamp(24px,6vw,96px)}
+.brand{font-weight:950;font-size:23px;font-style:italic;letter-spacing:-1.45px;gap:9px}
+.brand span{width:39px;height:39px;border-radius:12px;background:var(--green);justify-content:center}
+nav{align-self:stretch;color:var(--muted);font-size:14px;font-weight:600;gap:29px}
+nav a{height:100%;display:grid;align-items:center;color:var(--green);box-shadow:inset 0 -3px var(--green)}
+.tools{margin-left:auto;gap:12px}
+.tools button{gap:7px;font-size:14px;min-height:44px;justify-content:center}
+#notes{padding:0 10px;border-radius:10px}
+#n:not(:empty){background:var(--green);color:#fff;min-width:22px;padding:2px 5px;border-radius:20px;font-size:12px}
+#menu,#close{width:44px;height:44px;border:1px solid var(--line);border-radius:50%}
+main{display:grid;grid-template-columns:minmax(315px,.77fr) minmax(0,1.32fr);gap:clamp(24px,5vw,74px);align-items:start;padding:clamp(30px,6vh,74px) 0 32px}
+.questions{padding-top:13px}
+.eyebrow{color:#30644e;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;font-weight:750;gap:10px}
+.dot{background:#32835e;width:8px;height:8px;box-shadow:0 0 0 5px #e5edde;border-radius:50%;margin:0 3px}
+h1,h2,h3,p{margin:0;text-wrap:pretty}
+h1{font-size:clamp(29px,3vw,39px);line-height:1.08;letter-spacing:-.052em;margin:16px 0 12px;text-wrap:balance}
+p{color:var(--muted);max-width:60ch}
+.questions p{max-width:36ch}
+#options{margin:24px 0 19px;display:grid;gap:6px}
+.q{width:100%;gap:13px;font-size:15px;font-weight:600;text-align:left;border-radius:15px;padding:11px 12px;letter-spacing:-.25px;line-height:1.35}
+.q i{width:36px;height:36px;flex-shrink:0;border-radius:11px;background:#e7eee4;color:#2d634d;justify-content:center}
+.q>svg{margin-left:auto;opacity:.65}
+.q[aria-pressed=true],#picker{background:var(--green);color:white;box-shadow:0 5px 12px #092f2110}
+.q[aria-pressed=true] i,#picker i{color:var(--lime);background:#ffffff10}
+#picker{display:none}
+.tip,footer{font-size:13px;color:var(--muted)}
+.answer{background:white;border:1px solid var(--line);border-radius:26px;box-shadow:0 12px 40px #16341f08,0 2px 5px #10241903;padding:clamp(20px,2.4vw,31px);min-width:0}
+h2{font-size:clamp(26px,2.4vw,33px);line-height:1.11;letter-spacing:-.043em;text-wrap:balance}
+#words p{margin:10px 0 20px;max-width:61ch}
+.board{background:linear-gradient(120deg,#0a342b,#124a37);border-radius:19px;color:#fff;overflow:hidden}
+.boardhead,.boardfoot{padding:10px 17px;gap:18px;font-size:12px;font-weight:550}
+.boardhead span,.boardhead button{gap:6px}
+.boardhead i{width:9px;height:9px;border-radius:50%;background:var(--lime)}
+.boardhead span+span i{background:white}
+.boardhead .ballkey i{background:#ffb450}
+#words h2:focus,#check p:focus{outline:0}
+@media(max-width:450px){.boardhead .ballkey{display:none}}
+.boardhead button{color:var(--lime);margin-left:auto;min-height:38px;padding:0 10px;border-radius:30px;background:#ffffff0f}
+.boardhead button:focus-visible{outline-color:var(--lime)}
+.boardfoot{justify-content:space-between;padding:10px 17px 15px;gap:5px;color:#eef8ed}
+.boardfoot span+span{font-size:11px;color:#c4d6cc}
+#play,.examplePitch{display:block;width:100%;height:auto}
+#check{margin-top:22px;scroll-margin:20px}
+h3{font-size:19px;line-height:1.28;letter-spacing:-.45px}
+#check .eyebrow{margin-bottom:7px}
+.decision{gap:10px;margin-top:15px}
+.decision button,.action,.alt{padding:12px 16px;min-height:47px;border-radius:13px;background:var(--soft);color:var(--green);font-size:15px;font-weight:650;line-height:1.3}
+.decision button{flex:1;border:1px solid #dce6d9}
+.decision .action,.action{background:var(--green);color:white;border:0}
+.decision .edit{flex:none;background:none;border:0;text-decoration:underline;text-underline-offset:3px}
+#check p{font-size:17px;color:var(--ink)}
+footer,.titleline,.row{justify-content:space-between;gap:12px}
+footer{padding:12px 0 24px;border-top:1px solid var(--line)}
+footer button,.link{min-height:42px;color:var(--green);font-size:14px}
+.link{text-decoration:underline;text-underline-offset:4px}
+dialog{width:min(92%,530px);padding:24px;border:1px solid var(--line);border-radius:23px;color:var(--ink);max-height:90dvh;box-shadow:0 28px 100px #062f2440}
+dialog::backdrop{background:#0c231f77;backdrop-filter:blur(5px)}
+.titleline{margin-bottom:12px}
+.titleline h2{font-size:25px}
+#close{flex-shrink:0;font-size:25px;line-height:1}
+#sheet .q{margin-block:5px}
+#sheet p{margin:7px 0 12px}
+#sheet .action,#sheet .alt{display:block;text-align:center;width:100%;margin-top:10px}
+#sheet small{font-size:13px;color:var(--muted);display:block;margin-top:14px}
+#sheet article{border-top:1px solid var(--line);padding:12px 0}
+#sheet .eyebrow{margin:14px 0 7px}
+#sheet .board{margin:14px 0}
+#sheet .boardfoot{padding-top:4px}
+#sheet h3{margin:8px 0}
+#sheet article p{font-size:15px}
+#sheet article button{text-align:left}
+#sheet a.link{display:flex;align-items:center;justify-content:center;text-align:center}
+@media(hover:hover){
+.q:not([aria-pressed=true]):hover,#menu:hover,#notes:hover,#close:hover,.alt:hover,.decision button:not(.action):hover{background:#e0ebde}
+nav button:hover,.link:hover,footer button:hover{color:#18774c}
+.action:hover,.decision .action:hover{background:#1b5e44}
+.boardhead button:hover{background:#ffffff25}
+}
+@media(min-width:881px) and (max-height:815px){
+.nav{min-height:62px}main{padding:22px 0;gap:4vw}.answer{padding:22px}.questions{padding-top:6px}
+#options{margin:18px 0 12px;gap:3px}.q{padding-block:9px}h1{margin:12px 0 8px}
+#words p{margin:7px 0 14px}#check{margin-top:16px}.decision{margin-top:12px}
+.boardhead,.boardfoot{padding-block:7px}#play{max-height:30vh}footer{padding:6px 0}
+}
+@media(max-width:880px){
+.wrap{width:min(93%,690px)}.nav{min-height:66px;gap:24px}nav{gap:17px}.tools{gap:2px}
+main{display:block;padding:20px 0 16px}.questions{padding:0}.questions .eyebrow,.questions p,.tip,#options{display:none}
+h1{font-size:25px;margin:0 0 13px}#picker{display:flex;margin-bottom:14px}footer{flex-direction:column;gap:1px}footer button{order:-1}
+}
+@media(max-width:650px){
+.nav{flex-wrap:wrap;gap:0;padding-top:7px}.brand{font-size:21px;gap:7px}.brand span{width:35px;height:35px}
+nav{order:3;width:100%;height:42px;gap:24px;font-size:14px}#notes{font-size:13px}
+main{padding:15px 0 9px}h1{font-size:23px;margin-bottom:10px}
+.answer{border-radius:20px;padding:17px}.q{gap:9px;padding:9px;font-size:15px}
+#picker{margin-bottom:11px}.q i{width:32px;height:32px}
+#words h2{font-size:24px}#words p{margin:7px 0 12px;font-size:15px;line-height:1.4}
+.board{border-radius:15px}.boardhead,.boardfoot{font-size:11px;gap:9px;padding:6px 10px}.boardhead button{padding:0 6px;min-height:36px}.boardhead i{width:8px;height:8px}
+.boardfoot{padding-bottom:9px}.boardfoot span+span{display:none}#check{margin-top:15px}h3{font-size:17px}
+.decision{gap:7px;margin-top:11px}.decision button{padding:10px 6px;font-size:14px;min-height:48px}
+#check p{font-size:16px}.decision .edit{font-size:13px}dialog{padding:16px}
+}
+@media(max-width:365px){.wrap{width:94%}.answer{padding:13px}#notes svg,.boardhead svg{display:none}.boardhead{gap:7px;font-size:10px}.titleline h2{font-size:21px}}
+</style>
+</head>
+<body id="top">
+<header><div class="nav wrap">
+<a class="brand" href="#top" aria-label="OFFBALL home"><span><svg viewBox="0 0 40 40" width="31" fill="#d3fa81" aria-hidden="true"><path fill-rule="evenodd" d="M36 12A17 17 0 0 0 4 26L14 15A9 9 0 0 1 28 15ZM4 28A17 17 0 0 0 36 14L26 25A9 9 0 0 1 12 25Z"/><path d="M3 36 25 10 18 23h6L36 5 14 31l6-12h-5Z"/></svg></span>OFFBALL</a>
+<nav aria-label="Match guide"><a aria-current="page" href="#top">My game</a><button id="euro">See a real example</button></nav>
+<div class="tools">
+<button id="notes"><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4q0-1 1-1h10q1 0 1 1v17l-6-4-6 4Z"/></svg>My notes<span id="n"></span></button>
+<button id="menu" aria-label="About this guide and more options"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18M3 12h18M3 17h18"/></svg></button>
+</div></div></header>
+<noscript>Open this guide in a browser with JavaScript enabled to see the moves.</noscript>
+<main class="wrap">
+<section class="questions" aria-label="Pick a question">
+<div class="eyebrow"><span class="dot"></span> At the match or on TV</div>
+<h1>What are you seeing?</h1>
+<p>Pick a question. See why it might happen and what to watch for next.</p>
+<button id="picker" aria-haspopup="dialog"></button>
+<div id="options"></div>
+<div class="tip">Works offline. You tell us what’s happening.</div>
+</section>
+<section class="answer" aria-label="Your match guide">
+<div id="words" aria-live="polite"></div>
+<div class="board">
+<div class="boardhead"><span><i></i>Your team →</span><span><i></i>Opponents</span><span class="ballkey"><i></i>Ball</span><button id="replay" aria-controls="play"></button></div>
+<svg viewBox="0 0 640 270" id="play" role="img"></svg>
+<div class="boardfoot"><span id="caption"></span><span>Illustration</span></div>
+</div>
+<div id="check" aria-live="polite"></div>
+</section>
+</main>
+<footer class="wrap">
+<span id="offline">You’re the eyes at the game. There’s no live feed.</span>
+<button id="example">See how Spain won the final <span aria-hidden="true">↗</span></button>
+</footer>
+<dialog id="dialog" aria-labelledby="title"><div class="titleline"><h2 id="title"></h2><button id="close" aria-label="Close">×</button></div><div id="sheet"></div></dialog>
+<script>
+'use strict';
+// Each drawing is an explanation of a possible pattern, never a live tracking claim.
+// Coordinates are in a 640 × 270 diagram. A play has one pass and two possible runs.
+const guides=[
+{q:'Why do they keep passing backwards?',icon:'M9 4 3 10l6 6M3 10h12a6 6 0 0 1 6 6v4',
+ title:'They may be trying to draw a defender out.',
+ why:'A defender who chases the ball leaves a gap behind them. A team-mate can run into that gap and get closer to goal.',
+ ask:'When the ball goes back, does a defender chase it?',
+ a:['Yes, they chase','No, they stay back'],
+ whyNext:['Watch the space behind the defender who chased. Can a team-mate run into it and get the ball?',
+ 'The defence stayed together. Look across the pitch. Is there more room on the other side?'],
+ next:[4,2],ball:[[274,153],[130,97]],def:[[345,119],[225,102]],run:[[227,226],[370,158]],label:'Space',tag:[385,106],caption:'A pass back can draw an opponent out.',own:[[79,202],[398,36],[497,210]],opp:[[466,92],[489,171],[314,44]],},
+{q:'Why aren’t they shooting?',icon:'M3 5h18v14H3zM21 9h-6v6h6M3 12h7m-3-3 3 3-3 3',
+ title:'There may be no clear path to goal.',
+ why:'A team can have lots of the ball and still have three defenders in the way. A pass out to the side can pull one of them away.',
+ ask:'When the ball goes to the side, does a defender follow?',
+ a:['They follow','They stay together'],
+ whyNext:['Watch the space they left. Someone arriving from behind can take a shot before the defender gets back.',
+ 'Watch the player at the side. Can they run closer to goal before passing across?'],
+ next:[4,3],ball:[[308,158],[470,230]],def:[[481,170],[491,208]],run:[[358,60],[455,155]],label:'Gap',tag:[420,115],caption:'A wide pass can move a defender.',own:[[192,70],[273,218],[523,63]],opp:[[465,72],[504,111],[336,107],[593,133]]},
+{q:'Why is everyone on one side?',icon:'M4 7h16m-4-4 4 4-4 4M20 17H4m4-4-4 4 4 4',
+ title:'Look at the other side of the pitch.',
+ why:'Players often follow the ball. When they crowd around it, someone on the opposite side may have plenty of time and space.',
+ ask:'Is there a team-mate on the far side with nobody near them?',
+ a:['Yes, they’re free','No, someone’s close'],
+ whyNext:['Now watch the player in the middle. Can they turn and send the ball across before the opposition gets there?',
+ 'That opponent stayed near the edge of the pitch. Look between them and the crowded side for a team-mate running through the middle.'],
+ next:[1,4],ball:[[389,204],[238,138]],def:[[440,187],[327,162]],run:[[262,58],[398,38]],label:'Look here',tag:[437,84],caption:'While everyone looks down here, look up.',own:[[500,203],[301,226],[106,113]],opp:[[537,189],[384,233],[279,188],[490,130]]},
+{q:'Why was that player left alone?',icon:'M3 12q9-14 18 0-9 14-18 0ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
+ title:'The defender may have lost sight of them.',
+ why:'It’s hard to watch the ball and a runner behind you at the same time. A few steps while the defender looks away can be enough.',
+ ask:'As the ball comes across the goal, who gets to the far side first?',
+ a:['An attacker','A defender'],
+ whyNext:['Did the attacker start running just as the defender turned to look at the ball?',
+ 'The defender got there. Now look just outside the crowd for a team-mate arriving a little later.'],
+ next:[4,1],ball:[[471,221],[564,83]],def:[[461,98],[508,147]],run:[[353,51],[552,75]],label:'Runner',tag:[387,103],caption:'The runner moves behind the defender.',own:[[300,199],[177,129],[396,146]],opp:[[538,196],[445,162],[293,145],[594,128]]},
+{q:'Where should I look after a pass?',icon:'M4 19 20 5M9 5h11v11M5 5v0M4 11h2M12 19h2',
+ title:'Stay with the player who passed it.',
+ why:'Most of us follow the ball. Watch the person who just kicked it for two more steps. They might already be running to get it back.',
+ ask:'Did the player run forward after making the pass?',
+ a:['They ran forward','They stayed back'],
+ whyNext:['Watch where the ball comes back. A pass into the runner’s path lets them keep going without slowing down.',
+ 'They’ve left a safe way back for the team-mate with the ball. Now look for someone else running past them.'],
+ next:[3,0],ball:[[267,126],[397,213]],def:[[370,145],[384,183]],run:[[267,126],[477,90]],label:'Watch them',tag:[261,74],caption:'Follow the player along the dotted line.',own:[[152,64],[373,46],[192,222]],opp:[[481,155],[511,55],[249,199],[591,132]]},
+{q:'Why are they kicking it so far?',icon:'M3 17Q9 0 21 13m-6 1 6-1-1-6M4 21h16',
+ title:'One kick can get past a crowd.',
+ why:'When opponents run towards the player with the ball, a short pass can be risky. A longer kick can send the ball over them.',
+ ask:'After the long kick, who gets the loose ball?',
+ a:['My team','The other team'],
+ whyNext:['Notice the team-mates near where it lands. They may have moved there before the kick so they could collect the ball.',
+ 'Look at the player who was chasing it. If they were on their own, there was nobody nearby to help win it back.'],
+ next:[1,0],ball:[[76,132],[503,68]],def:[[206,134],[130,129]],run:[[350,174],[475,100]],label:'Landing spot',tag:[499,34],caption:'A long kick goes over the nearest opponents.',own:[[145,209],[215,52],[488,188]],opp:[[270,191],[250,95],[524,90],[454,155]]}
+];
+function checkedNotes(raw){
+ if(!Array.isArray(raw))return [];
+ return raw.filter(v=>v&&Number.isInteger(v.i)&&guides[v.i]&&[0,1].includes(v.a)&&Number.isSafeInteger(v.game)&&v.game>=1).slice(-150);
+}
+
+// Coordinates are illustrative. The recorded example has a separate, three-touch sequence.
+const $ = id => document.getElementById(id);
+const svg = (path, size=20) => `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24"><path d="${path}"/></svg>`;
+const iconPlay = svg('M7 4v16l12-8Z',15);
+const iconReplay = svg('M3 10a9 9 0 1 1 2 8M3 4v6h6',16);
+const lime = '#d0fb80';
+const finalMove = {
+  ball:[[271,154],[465,47],[538,143],[624,155]], run:[[271,154],[538,143]],
+  def:[[390,126],[510,165]], own:[[111,95],[274,218],[382,235]],
+  opp:[[373,72],[459,193],[596,132]], tag:[254,98], label:'Oyarzabal',
+  caption:'Oyarzabal passes to Cucurella, runs towards goal and scores from the return pass.'
+};
+function field(id) {
+  return `<defs>
+    <pattern id="${id}-grass" width="118" height="270" patternUnits="userSpaceOnUse">
+      <rect width="59" height="270" fill="#fff" opacity=".035"/>
+    </pattern>
+    <marker id="${id}-pass" orient="auto" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="12" refY="7"><path d="M0 1L13 7 0 13 3 7Z" fill="#fff"/></marker>
+    <marker id="${id}-run" orient="auto" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="15" refX="13" refY="7"><path d="M0 1L13 7 0 13 3 7Z" fill="${lime}"/></marker>
+  </defs>
+  <rect x="17" y="4" width="606" height="262" rx="7" fill="#206348"/>
+  <rect x="17" y="4" width="606" height="262" rx="7" fill="url(#${id}-grass)"/>
+  <g stroke="#d4fce1" stroke-width="1.6" opacity=".43" fill="none">
+    <rect x="25" y="12" width="590" height="246"/>
+    <path d="M181 12V258 M615 41H493V229H615M615 92H566V178H615 M615 109H627V161H615M493 91a51 51 0 0 0 0 88"/>
+    <circle cx="181" cy="135" r="63"/><circle cx="181" cy="135" r="2"/><circle cx="518" cy="135" r="2"/>
+    <path d="M615 22a10 10 0 0 1-10-10M615 248a10 10 0 0 0-10 10"/>
+  </g>`;
+}
+function token([x,y], own, ring=false) {
+  return `<g transform="translate(${x} ${y})">
+    ${ring?`<circle r="18" stroke="${lime}" stroke-width="2" fill="${lime}" fill-opacity=".18"/>`:''}
+    <circle cy="3" r="11.5" fill="#072e24" opacity=".45"/>
+    <circle r="10.5" fill="${own?lime:'#fff'}" stroke="#0c3a2e" stroke-width="2"/>
+  </g>`;
+}
+function line(id, [x,y], [u,v], run=false, shorten=17) {
+  const k=shorten/Math.hypot(u-x,v-y);
+  return `<path d="M${x} ${y}L${u-(u-x)*k} ${v-(v-y)*k}" stroke="${run?lime:'#fff'}" stroke-width="3" stroke-linecap="round" ${run?'stroke-dasharray="3 8"':''} fill="none" marker-end="url(#${id}-${run?'run':'pass'})"/>`;
+}
+function label([x,y],word) {
+  const w=word.length*9.4+28;
+  return `<g transform="translate(${x} ${y})"><rect x="${-w/2}" y="-15" width="${w}" height="30" rx="15" fill="#082e25"/><text fill="#f9fff8" text-anchor="middle" y="6" font-size="17" font-weight="650">${word}</text></g>`;
+}
+function mix([x,y],[u,v],t){return [x+(u-x)*t,y+(v-y)*t]}
+function phase(t,start,end){return Math.min(1,Math.max(0,(t-start)/(end-start)))}
+function boardMarkup(g,id) {
+  const [start,end]=g.ball, [from,to]=g.run;
+  const passerMoves=start[0]===from[0]&&start[1]===from[1];
+  const target=g.label==='Space'||g.label==='Gap';
+  return field(id)+
+    (target?`<ellipse cx="${to[0]}" cy="${to[1]}" rx="46" ry="32" fill="${lime}" fill-opacity=".12" stroke="${lime}" stroke-dasharray="4 6" stroke-width="2"/>`:'')+
+    line(id,start,end)+line(id,from,to,true,6)+
+    (g===finalMove?`<g id="${id}Return" visibility="hidden">${line(id,end,to)}${line(id,to,g.ball[3],false,5)}</g>`:'')+
+    g.own.map(p=>token(p,true)).join('')+g.opp.map(p=>token(p,false)).join('')+
+    (passerMoves?'':token(start,true))+(g===guides[5]?'':token(end,true))+
+    `<g id="${id}Def">${token([0,0],false)}</g><g id="${id}Run">${token([0,0],true,true)}</g>
+    <g id="${id}Ball"><circle r="8.2" fill="#ffb450" stroke="#082e25" stroke-width="2.4"/><path d="M0-3.8 3.6-1 2 3H-2L-3.6-1Z" fill="#122e24"/></g>`+label(g.tag,g.label);
+}
+function drawPlay(g,id,t) {
+  const final=g===finalMove;
+  const pass=phase(t,.04,final ? .42 : .52);
+  let ball=mix(g.ball[0],g.ball[1],pass);
+  if(final){
+    $(id+'Return').setAttribute('visibility',t>=.42?'visible':'hidden');
+    if(t>.42)ball=mix(g.ball[1],g.ball[2],phase(t,.42,.84));
+    if(t>.84)ball=mix(g.ball[2],g.ball[3],phase(t,.84,1));
+  }
+  const defender=mix(...g.def,phase(t,.16,.75));
+  const runner=mix(...g.run,phase(t,final ? .09 : .24,final ? .84 : 1));
+  const move=(key,p)=>$(id+key).setAttribute('transform',`translate(${p[0].toFixed(1)} ${p[1].toFixed(1)})`);
+  move('Run',runner);move('Def',defender);
+  const offset=final ? 12*(1-phase(t,.67,.84)) : 12;
+  move('Ball',[ball[0]+offset,ball[1]-offset*.75]);
+}
+const frames={};
+function stopMotion(id){if(frames[id]!=null)cancelAnimationFrame(frames[id]);frames[id]=null}
+function installPlay(g,id,button){
+  stopMotion(id);
+  $(id).innerHTML=boardMarkup(g,id);
+  $(id).setAttribute('aria-label',g.caption+' Your team in green attacks to the right. The ball is orange. The dotted line shows a run.');
+  drawPlay(g,id,0);
+  const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  let stage=0;
+  function name(label,icon=iconPlay){$(button).innerHTML=icon+label}
+  name(reduced?'Next step':'Play move');
+  $(button).onclick=()=>{
+    if(reduced){
+      const sequence=g===finalMove?[0,.42,.84,1]:[0,.52,1];
+      stage=(stage+1)%sequence.length;
+      drawPlay(g,id,sequence[stage]);
+      name(stage===sequence.length-1?'Reset':'Next step');
+      return;
+    }
+    if(frames[id]!=null){stopMotion(id);drawPlay(g,id,0);name('Play move');return}
+    const start=performance.now();
+    name('Reset',iconReplay);
+    function frame(now){
+      const t=phase(now-start,0,g===finalMove?3300:2650);
+      drawPlay(g,id,t);
+      if(t<1)frames[id]=requestAnimationFrame(frame);
+      else{frames[id]=null;name('Replay',iconReplay)}
+    }
+    frames[id]=requestAnimationFrame(frame);
+  };
+}
+
+
+const key='offball.match-guide.v1';
+let state={game:1,notes:[],question:0,reading:false}, temporary=false;
+try {
+  const saved=JSON.parse(localStorage.getItem(key));
+  if(saved){
+    state.notes=checkedNotes(saved.notes);
+    const highest=state.notes.reduce((m,r)=>Math.max(m,r.game),1);
+    state.game=Number.isSafeInteger(saved.game)&&saved.game>=highest?saved.game:highest;
+    if(Number.isInteger(saved.question)&&guides[saved.question]) state.question=saved.question;
+    const last=state.notes.at(-1);
+    state.reading=saved.reading===true&&last?.game===state.game&&last.i===state.question;
+  }
+}catch{ /* A corrupt or unavailable store must never block the guide. */ }
+const dialog=$('dialog');
+function save(){
+  try{localStorage.setItem(key,JSON.stringify(state));temporary=false}
+  catch{temporary=true}
+  $('n').textContent=state.notes.length?String(state.notes.length):'';
+  $('offline').textContent=temporary?'Notes last until you close or reload this page.':'You tell us what you see. There’s no live feed.';
+}
+function choiceMarkup(i,picker=false){
+  const g=guides[i];
+  return `<i>${svg(g.icon)}</i><span>${g.q}</span>${svg(picker?'M6 9l6 6 6-6':'M9 6l6 6-6 6',17)}`;
+}
+function choices(){
+  return guides.map((g,i)=>`<button class="q" data-pick="${i}" aria-pressed="${i===state.question}">${choiceMarkup(i)}</button>`).join('');
+}
+function renderQuestions(){
+  $('options').innerHTML=choices();
+  $('picker').className='q';
+  $('picker').innerHTML=choiceMarkup(state.question,true);
+  $('picker').setAttribute('aria-label',guides[state.question].q+' Choose another question');
+}
+function panel(title,html) {
+  stopMotion('final');
+  $('title').textContent=title;
+  $('sheet').innerHTML=html;
+  if(!dialog.open)dialog.showModal();
+  dialog.scrollTop=0;
+  $('close').focus({preventScroll:true});
+}
+function closePanel(){stopMotion('final');if(dialog.open)dialog.close()}
+$('close').onclick=closePanel;
+dialog.addEventListener('close',()=>stopMotion('final'));
+$('picker').onclick=()=>panel('What are you seeing?',choices());
+function showQuestion(i,focus=false,resume=false){
+  if(!guides[i])return;
+  closePanel();
+  state.question=i;
+  const g=guides[i];
+  renderQuestions();
+  $('words').innerHTML=`<h2 tabindex="-1" id="answerTitle">${g.title}</h2><p>${g.why}</p>`;
+  $('caption').textContent=g.caption;
+  installPlay(g,'play','replay');
+  state.reading=resume;
+  save();
+  if(resume)showTip(state.notes.at(-1).a,false);
+  else showCheck();
+  if(focus){
+    $('answerTitle').focus({preventScroll:true});
+    if($('words').getBoundingClientRect().top<0)window.scrollTo(0,0);
+  }
+}
+function showCheck(){
+  const g=guides[state.question];
+  $('check').innerHTML=`<div class="eyebrow">Watch next</div><h3>${g.ask}</h3>
+    <div class="decision">${g.a.map((s,n)=>`<button data-answer="${n}">${s}</button>`).join('')}</div>`;
+}
+function observe(a){
+  if(a!==0&&a!==1)return;
+  if(state.reading)return;
+  state.notes.push({game:state.game,i:state.question,a});
+  state.notes=checkedNotes(state.notes);
+  state.reading=true;
+  save();
+  showTip(a,true);
+}
+function showTip(a,focus){
+  const g=guides[state.question];
+  $('check').innerHTML=`<div class="eyebrow">${g.a[a]} · ${temporary?'This session':'Saved to notes'}</div>
+   <p id="followUp" tabindex="-1">${g.whyNext[a]}</p>
+   <div class="decision"><button class="action" data-pick="${g.next[a]}">${guides[g.next[a]].q} →</button>
+   <button class="edit" data-edit>Change answer</button></div>`;
+  if(focus)$('followUp').focus({preventScroll:true});
+}
+function changeAnswer(){
+  if(!state.reading)return;
+  state.reading=false;
+  const last=state.notes.at(-1);
+  if(last&&last.game===state.game&&last.i===state.question)state.notes.pop();
+  save();showCheck();
+  $('check').querySelector('button').focus({preventScroll:true});
+}
+function notes(){
+  let lines='',game=0;
+  for(const r of state.notes.slice().reverse()){
+    const g=guides[r.i];
+    if(game!==r.game){
+      game=r.game;
+      lines+=`<div class="eyebrow">Game ${game}${game===state.game?' · This match':''}</div>`;
+    }
+    lines+=`<article><b>${g.q}</b><p>${g.ask} <strong>${g.a[r.a]}.</strong></p><p>${g.whyNext[r.a]}</p><button class="link" data-pick="${r.i}">See the move again</button></article>`;
+  }
+  const hasCurrent=state.notes.some(r=>r.game===state.game);
+  const start=hasCurrent?'<button class="action" data-new>Start another match</button>':
+    '<p>Tell us what you saw under <b>Watch next</b>. Your observations for this match will appear here.</p>';
+  panel('My notes',start+`<small>${temporary?'Available until this page reloads.':'Up to 150 observations stay in this browser.'}</small>`+lines);
+}
+function example(){
+  stopMotion('play');
+  installPlay(guides[state.question],'play','replay');
+  panel('The run that won the final',`<div class="eyebrow">Spain v England · Euro 2024</div>
+    <h3>Follow the player who passes the ball.</h3>
+    <p>It’s 1–1. Watch Oyarzabal, the player with the green ring. He passes to his left. Keep your eyes on him.</p>
+    <div class="board"><div class="boardhead"><span><i></i>Spain</span><span><i></i>England</span><button id="playFinal" aria-controls="final"></button></div>
+      <svg class="examplePitch" viewBox="0 0 640 270" role="img" id="final"></svg>
+      <div class="boardfoot">Illustration of the winning move · 86th minute</div>
+    </div>
+    <p>Cucurella sends it back across the goal. The player who started the move is now there to finish it. Spain win 2–1.</p>
+    <button class="action" data-pick="4">Try it at my game</button>
+    <button class="link" data-laptop>Explore the full replay on my laptop →</button>`);
+  installPlay(finalMove,'final','playFinal');
+}
+function laptop(){
+  panel('Full match replay',`<p>This needs the separate OFFBALL demo running on this laptop. The guide works on its own.</p>
+    <h3>Spain v England</h3>
+    <p>Start at half-time. Choose a player and see what the next 15 minutes of recorded passes tell us. Temporal keeps the replay going if the worker restarts.</p>
+    <a class="action" href="http://127.0.0.1:8797/" target="_blank" rel="noreferrer noopener">Open the laptop demo ↗</a>
+    <a class="link" href="http://127.0.0.1:8797/matchday.html" target="_blank" rel="noreferrer noopener">Catch up on a recorded game ↗</a>`);
+}
+function about(){
+  panel('How to use OFFBALL',`<p>Watching a game at home or in the stands? Pick something that puzzles you. Play the picture, then look up at the match.</p>
+   <p>The green dots are your team, white dots are the other team and orange is the ball. The dotted line shows a possible run. Your team attacks to the right in every picture.</p>
+   <p>Tell us what you spotted for a tip about what to look for next. These are possible explanations. We can’t see your match.</p>
+   <button class="action" data-example>See a real example</button>
+   <button class="alt" data-laptop>Explore recorded games on this laptop</button>`);
+}
+$('example').onclick=example;
+$('euro').onclick=example;
+$('notes').onclick=notes;
+$('menu').onclick=about;
+document.addEventListener('click',event=>{
+  const b=event.target.closest('button');
+  if(!b)return;
+  const d=b.dataset;
+  if(d.pick!==undefined)showQuestion(Number(d.pick),true);
+  else if(d.answer!==undefined)observe(Number(d.answer));
+  else if(d.edit!==undefined)changeAnswer();
+  else if(d.example!==undefined)example();
+  else if(d.laptop!==undefined)laptop();
+  else if(d.new!==undefined){
+    state.game++;
+    showQuestion(0,true);
+    $('offline').textContent='New match started. Previous games are in My notes.';
+  }
+});
+showQuestion(state.question,false,state.reading);
+
+</script>
+</body></html>
