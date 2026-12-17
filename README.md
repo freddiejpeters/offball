@@ -1,16 +1,28 @@
 # OFFBALL
 
-**When everyone watches the ball, follow the player who just passed it.** Can you spot their next run?
+**A football guide for the moment you think “Why did they do that?”** Pick something you’ve just seen. OFFBALL shows one possible explanation and gives you one player or space to watch on the next move.
 
-At half-time in the EURO 2024 final, Rodri goes off. Spain need a midfielder to drop deeper. Who will start receiving the ball in the space further forward? Pick a player, then check your read against the next 15 minutes of recorded play. Try the same idea again just before the winning goal.
+## Try it at any game
 
-**[Try At the ground](OFFBALL.html)** · Use GitHub’s **Download raw file** button and open the saved HTML in a browser. This small edition works at any match without an account, server or football data feed. Choose **We can’t play out**, watch the nearest midfielder, then tell OFFBALL what the marker did.
+1. Open [OFFBALL-My-Game.html](OFFBALL-My-Game.html). On GitHub choose **Download raw file** above the code. Double-click the saved HTML file to open it in a browser.
+2. Pick **Why do they keep passing backwards?** and press **Play move**. Green is your team. Watch the white defender chase the orange ball and leave a gap.
+3. Look up from the screen. Next time the ball goes back, does a defender follow? Tap what you saw. If they follow, look for a runner in the gap. If they stay put, look for space on the other side.
+
+For a first try away from a match, choose **See a real example** and follow the green ring. It illustrates the move that won Spain the Euro 2024 final. The positions are drawn to explain the play.
+
+The single file works offline. Six questions lead to twelve follow-up tips. It uses your observations and has no live scores, camera access or automatic match analysis. **My notes** keeps up to 150 observations in this browser when local storage is available. Browsers may limit storage for downloaded files.
+
+## Explore the recorded replay
 
 **[Run the full Temporal demo](#run-on-a-mac)** · **[Two-minute walkthrough](#a-two-minute-demonstration)** · **[How recovery works](#what-runs-where)** · **[Design and evidence](EVIDENCE.md)**
 
+At half-time in the Euro 2024 final, Rodri goes off and Ruiz moves back. Who gets the ball in the space ahead of him? Pick a player, then compare your prediction with the next 15 minutes of recorded passes. Temporal keeps the replay’s progress while a worker stops and restarts.
+
+The guide and the replay run independently. Only the replay needs the local server. The guide’s optional laptop links use the Mac launcher on port 8797. For the standard launch use the links below.
+
 This is a local prototype for [Cottage Clásico · Build a coach](https://github.com/malgamves/cottage-classico). GitHub hosts the code. Links to 127.0.0.1 below open services on your own computer after setup.
 
-## Four ways to use OFFBALL
+## Four views in the local app
 
 | View | What to try |
 | --- | --- |
@@ -23,7 +35,7 @@ Matchday compares two ten-minute windows once 20 minutes are available. Entries 
 
 ### Take it offline
 
-- **Any fixture** · Run `python3 tools/stands.py` to regenerate the included `OFFBALL.html` from source. Its connection policy blocks network requests. Local storage for file URLs depends on the browser.
+- **At the ground** · [OFFBALL.html](OFFBALL.html) is the separate four-pattern exercise. Run `python3 tools/stands.py` to regenerate the included `OFFBALL.html` from source. Its connection policy blocks network requests. Local storage for file URLs depends on the browser.
 - **Practice** · After setup, `.venv/bin/python tools/portable.py` creates a private `.state/OFFBALL-Practice.html`. The file includes the recorded decisions. Keep this copy local. Gold rings show visible opponents whose depth at release fell between the starting and ending positions of the pass. An opponent can be far from the actual passing lane.
 - **Full replay** · Keep the local stack running for Temporal confirmations. Load each view once while connected to the local server. A cached page can show an earlier state, and queued decisions need the server again for verification.
 
